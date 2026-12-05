@@ -291,3 +291,43 @@ a:hover { color: var(--ax-green-dark); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+.ax-stepper { display: flex; gap: 0; list-style: none; margin: 0; padding: 0; align-items: flex-start; }
+.ax-stepper li { display: flex; flex-direction: column; align-items: center; gap: .35rem; font-size: .88rem; color: var(--ax-faint); min-width: 110px; position: relative; }
+.ax-stepper li + li::before { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: var(--ax-line); z-index: 0; }
+.ax-stepper li span { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; background: var(--ax-paper); border: 1px solid var(--ax-line); font-weight: 600; position: relative; z-index: 1; }
+.ax-stepper li.on { color: var(--ax-ink); font-weight: 600; }
+.ax-stepper li.on span, .ax-stepper li.done span { background: var(--ax-green); border-color: var(--ax-green); color: #fff; }
+.ax-stepper li.done + li::before, .ax-stepper li.on::before { background: var(--ax-green); }
+.ax-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .7rem; }
+.ax-photo { position: relative; border-radius: var(--ax-radius-sm); background: linear-gradient(180deg, #EEF0EF, #DDE1DF); aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; margin: 0; }
+.ax-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ax-photo-remove { position: absolute; left: .4rem; bottom: .4rem; background: rgba(255,255,255,.92); border-radius: 6px; padding: .1rem .45rem; font-size: .78rem; display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; }
+.ax-photo-add { background: var(--ax-paper); border: 1.5px dashed #BFC8C3; cursor: pointer; text-align: center; padding: .6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; color: var(--ax-muted); font-size: .8rem; }
+.ax-photo-add i { font-size: 1.4rem; color: var(--ax-green); }
+.ax-photo-add strong { color: var(--ax-green-text); font-size: .9rem; }
+.ax-photo-add:focus-within { outline: 3px solid rgba(27, 127, 91, .35); }
+.ax-choice { display: flex; gap: .8rem; align-items: flex-start; border: 1.5px solid var(--ax-line); border-radius: var(--ax-radius-sm); padding: 1rem; cursor: pointer; height: 100%; margin: 0; }
+.ax-choice input { width: 18px; height: 18px; margin-top: .15rem; accent-color: var(--ax-green); }
+.ax-choice span { color: var(--ax-muted); font-size: .88rem; }
+.ax-choice strong { display: block; color: var(--ax-ink); font-size: .98rem; margin-bottom: .15rem; }
+.ax-choice:has(input:checked) { border-color: var(--ax-green); background: var(--ax-green-soft); }
+.ax-steps-track { display: flex; align-items: center; gap: .6rem; margin: 1.2rem 0; }
+.ax-steps-track .dotstep { display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--ax-faint); white-space: nowrap; }
+.ax-steps-track .dotstep span { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--ax-line); background: var(--ax-paper); font-weight: 600; font-size: .82rem; }
+.ax-steps-track .dotstep.done span, .ax-steps-track .dotstep.on span { background: var(--ax-green); border-color: var(--ax-green); color: #fff; }
+.ax-steps-track .dotstep.on { color: var(--ax-green-text); font-weight: 600; }
+.ax-steps-track .dotstep.done { color: var(--ax-ink); }
+.ax-steps-track .bar { flex: 1; height: 2px; background: var(--ax-line); min-width: 30px; }
+.ax-steps-track .bar.done { background: var(--ax-green); }
+.ax-timeline { list-style: none; margin: 0; padding: 0; }
+.ax-timeline li { position: relative; padding: 0 0 1.1rem 2.2rem; }
+.ax-timeline li::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--ax-line); }
+.ax-timeline li:last-child::before { display: none; }
+.ax-timeline li i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font-size: .8rem; background: var(--ax-paper); border: 2px solid var(--ax-line); color: transparent; }
+.ax-timeline li.done i { background: var(--ax-green); border-color: var(--ax-green); color: #fff; }
+.ax-timeline li.done::before { background: var(--ax-green); }
+.ax-timeline strong { display: block; font-size: .93rem; color: var(--ax-ink); }
+.ax-timeline span { display: block; font-size: .82rem; color: var(--ax-muted); }
+.flex-none { flex: none; }
+[hidden] { display: none !important; }

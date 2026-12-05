@@ -1,0 +1,65 @@
+@model BuyViewModel
+@{
+    ViewData["Title"] = "Buy " + Model.Listing.Title;
+    var l = Model.Listing;
+}
+<section class="ax-page pt-4">
+    <div class="container-xl" style="max-width: 980px">
+        <nav class="ax-crumbs" aria-label="Breadcrumb">
+            <a asp-controller="Marketplace" asp-action="Index">Marketplace</a><span class="sep">/</span>
+            <a asp-controller="Marketplace" asp-action="Details" asp-route-id="@l.Id">@l.Title</a><span class="sep">/</span><span>Buy</span>
+        </nav>
+        <h1 class="ax-page-title" style="font-size:2rem">Confirm your purchase</h1>
+        <p class="ax-page-sub">Check the details before you buy. The listing is reserved for you once you confirm.</p>
+
+        @if (Model.Problem != null)
+        {
+            <div class="ax-alert ax-alert-amber mt-4">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <div><strong>You can't buy this asset</strong>@Model.Problem</div>
+            </div>
+        }
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-7">
+                <div class="ax-card ax-card-body d-flex gap-3 flex-wrap">
+                    <div class="ax-thumb rounded-3" style="width:200px;aspect-ratio:4/3"><img src="@l.Image" alt="" /></div>
+                    <div class="flex-grow-1">
+                        <h2 class="fs-5 mb-1">@l.Title</h2>
+                        <div class="ax-tile-meta mb-2"><span class="ax-chip">@l.Condition</span><span class="ax-chip">@l.Quantity units</span><span class="ax-chip">@l.CategoryName</span></div>
+                        <div class="small-ax text-muted-ax"><i class="bi bi-geo-alt" aria-hidden="true"></i> @l.Location</div>
+                        <div class="small-ax mt-2">Sold by <strong>@l.SellerName</strong> <partial name="_VerifiedBadge" model="l.SellerStatus" /></div>
+                    </div>
+                </div>
+                <div class="ax-card ax-card-body mt-3">
+                    <h2 class="fs-6">How it works</h2>
+                    <ol class="text-muted-ax small-ax ps-3 mb-0" style="line-height:1.8">
+                        <li>Your payment is held by AssetX. It isn't released to the seller yet.</li>
+                        <li>Contact @l.SellerName to arrange inspection and pickup or delivery. Handover happens outside the platform.</li>
+                        <li>Confirm receipt when you have the asset. The payment is then released to the seller.</li>
+                        <li>If something is wrong, report a problem before you confirm. An admin will review it.</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="ax-card ax-card-body">
+                    <h2 class="fs-5 mb-3">Order summary</h2>
+                    <table class="ax-spec">
+                        <tr><td>Quantity</td><td class="num">@l.Quantity units</td></tr>
+                        <tr><td>Price</td><td class="num">@Format.Egp(l.Price)</td></tr>
+                        <tr><td>AssetX commission</td><td class="num">EGP 0 <span class="ax-pill ax-pill-green ms-1">Pilot</span></td></tr>
+                        <tr><td class="fw-semibold text-body">Total</td><td class="num fw-bold fs-5">@Format.Egp(l.Price)</td></tr>
+                    </table>
+                    <form method="post" asp-action="Buy" asp-route-id="@l.Id" class="mt-3">
+                        <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block" disabled="@(!Model.CanBuy)">Confirm purchase</button>
+                    </form>
+                    <a class="btn-ax btn-ax-ghost btn-ax-block mt-1" asp-controller="Marketplace" asp-action="Details" asp-route-id="@l.Id">Back to the listing</a>
+                    <div class="ax-alert ax-alert-blue mt-3">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <div>No real money is processed in this MVP. The payment is simulated.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

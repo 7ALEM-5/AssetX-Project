@@ -1,0 +1,45 @@
+@model MyListingsViewModel
+@{
+    ViewData["Title"] = "My listings";
+    Layout = "_WorkspaceLayout";
+    ViewData["Actions"] = true;
+    var tabs = new (string Key, string Label)[] { ("all", "All"), ("draft", "Drafts"), ("pending", "Pending review"), ("published", "Published"), ("rejected", "Rejected"), ("closed", "Sold and withdrawn") };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="ax-page-title">My listings</h1>
+        <p class="ax-page-sub">Every asset your company has listed, by status.</p>
+    </div>
+    <a class="btn-ax btn-ax-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Create listing</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Listing status">
+    @foreach (var t in tabs)
+    {
+        var on = Model.Tab == t.Key;
+        <a role="tab" aria-selected="@(on ? "true" : "false")" asp-action="Index" asp-route-tab="@t.Key"
+           class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">
+            @t.Label <span class="num opacity-75">@Model.Counts[t.Key]</span>
+        </a>
+    }
+</div>
+
+@if (Model.Listings.Count == 0)
+{
+    var text = Model.Tab switch
+    {
+        "draft" => "Drafts you save show up here until you submit them.",
+        "pending" => "Nothing is waiting for review.",
+        "published" => "None of your listings are live right now.",
+        "rejected" => "No rejected listings. Good work.",
+        "closed" => "Sold and withdrawn listings show up here.",
+        _ => "List surplus equipment and reach verified buyers."
+    };
+    <partial name="_EmptyState" model="@(new EmptyState("bi-box-seam", "No listings here", text, "Create listing", "/Listings/Create"))" />
+}
+else
+{
+    <div class="ax-card">
+        <partial name="_MyListingsTable" model="Model.Listings" />
+    </div>
+}

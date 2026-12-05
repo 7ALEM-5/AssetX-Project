@@ -34,6 +34,10 @@
     </header>
 
     <main>
+        @if (TempData.Peek("Toast") != null)
+        {
+            <div class="container-xl pt-4"><partial name="_Toast" /></div>
+        }
         @RenderBody()
     </main>
 

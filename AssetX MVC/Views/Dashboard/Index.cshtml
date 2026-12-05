@@ -1,0 +1,73 @@
+@model SellerDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_WorkspaceLayout";
+    string Icon(string type) => type switch
+    {
+        NotificationTypes.Listing => "bi-check2-circle",
+        NotificationTypes.Transaction => "bi-arrow-left-right",
+        NotificationTypes.Auction => "bi-hammer",
+        NotificationTypes.Rfq => "bi-file-earmark-text",
+        NotificationTypes.Dispute => "bi-shield-exclamation",
+        _ => "bi-building"
+    };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="ax-page-title">Dashboard</h1>
+        <p class="ax-page-sub">Manage your listings, follow your deals and grow your business on AssetX.</p>
+    </div>
+    <a class="btn-ax btn-ax-primary" asp-controller="Listings" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Create listing</a>
+</div>
+
+<partial name="_VerificationBanner" model="Model.Status" />
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-box-seam", "Active listings", Model.ActiveListings.ToString(), "/Listings?tab=published"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-clock", "Pending review", Model.PendingReview.ToString(), "/Listings?tab=pending", "amber"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-hammer", "Active auctions", Model.ActiveAuctions.ToString(), "/Listings?tab=published", "blue"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-arrow-left-right", "Open deals", (Model.OpenSales + Model.OpenPurchases).ToString(), "/Transactions"))" /></div>
+</div>
+
+<div class="ax-card mb-4">
+    <div class="ax-card-head">
+        <div><h2>Your listings</h2><p>Your latest assets on AssetX.</p></div>
+        <a class="btn-ax btn-ax-outline btn-ax-sm" asp-controller="Listings" asp-action="Index">View all listings <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="mt-2">
+        @if (Model.Listings.Count == 0)
+        {
+            <div class="ax-empty pt-3">
+                <i class="bi bi-box-seam" aria-hidden="true"></i>
+                <h3>You haven't listed anything yet</h3>
+                <p>List surplus equipment and reach verified buyers.</p>
+                <a class="btn-ax btn-ax-primary" asp-controller="Listings" asp-action="Create">Create your first listing</a>
+            </div>
+        }
+        else
+        {
+            <partial name="_MyListingsTable" model="Model.Listings" />
+        }
+    </div>
+</div>
+
+<div class="ax-card">
+    <div class="ax-card-head">
+        <div><h2>Recent activity</h2><p>Latest updates on your company, listings and deals.</p></div>
+    </div>
+    <ul class="list-unstyled m-0 px-4 pb-3">
+        @if (Model.Activity.Count == 0)
+        {
+            <li class="py-3 text-muted-ax small-ax">Nothing yet. Updates on your listings and deals will show up here.</li>
+        }
+        @foreach (var a in Model.Activity)
+        {
+            <li class="d-flex gap-3 align-items-start py-3 border-top" style="border-color:var(--ax-line-soft)!important">
+                <span class="ax-way-icon" style="width:36px;height:36px;font-size:1rem"><i class="bi @Icon(a.Type)" aria-hidden="true"></i></span>
+                <span class="flex-grow-1 small-ax">@a.Message</span>
+                <span class="small-ax text-faint text-nowrap">@Format.Ago(a.Date)</span>
+            </li>
+        }
+    </ul>
+</div>
+<p class="small-ax text-faint mt-3"><i class="bi bi-shield" aria-hidden="true"></i> Payments and deposits are simulated in the MVP.</p>

@@ -166,7 +166,7 @@ namespace AssetX_MVC.Controllers
         private IActionResult RedirectAfterSignIn(string? returnUrl)
         {
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
-            return RedirectToAction("Index", "Marketplace");
+            return RedirectToAction("Index", "Dashboard");
         }
 
         private static void IssueToken(Company company)

@@ -1,0 +1,66 @@
+@model List<MyListingRow>
+@{
+    var actions = ViewData["Actions"] as bool? ?? false;
+}
+<div class="table-responsive">
+    <table class="ax-table">
+        <thead>
+            <tr>
+                <th>Asset</th>
+                <th>Sale type</th>
+                <th>Status</th>
+                <th class="text-end">Price</th>
+                <th>Listed</th>
+                @if (actions)
+                {
+                    <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="ax-thumb rounded-2 flex-none" style="width:64px;aspect-ratio:4/3"><img src="@l.Image" alt="" /></span>
+                            <div>
+                                <a class="fw-semibold text-body" asp-controller="Marketplace" asp-action="Details" asp-route-id="@l.Id">@l.Title</a>
+                                <div class="small-ax text-muted-ax">@l.CategoryName · @l.Condition · @l.Quantity units</div>
+                                @if (l.Status == ListingStatus.Rejected && !string.IsNullOrEmpty(l.RejectionReason))
+                                {
+                                    <div class="small-ax mt-1" style="color:var(--ax-red)"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> @l.RejectionReason</div>
+                                }
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="ax-pill @(l.SaleType == SaleType.Auction ? "ax-pill-green" : "ax-pill-grey")">@Format.SaleType(l.SaleType)</span></td>
+                    <td><partial name="_StatusBadge" model="Badges.Listing(l.Status)" /></td>
+                    <td class="text-end num fw-semibold">@Format.Egp(l.Price)</td>
+                    <td class="small-ax text-muted-ax">@Format.Date(l.CreatedDate)</td>
+                    @if (actions)
+                    {
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                @if (l.CanEdit)
+                                {
+                                    <a class="btn-ax btn-ax-outline btn-ax-sm" asp-controller="Listings" asp-action="Edit" asp-route-id="@l.Id">Edit</a>
+                                }
+                                @if (l.OpenTransactionId.HasValue)
+                                {
+                                    <a class="btn-ax btn-ax-outline btn-ax-sm" asp-controller="Transactions" asp-action="Details" asp-route-id="@l.OpenTransactionId">View transaction</a>
+                                }
+                                @if (l.CanWithdraw)
+                                {
+                                    <form method="post" asp-controller="Listings" asp-action="Withdraw" asp-route-id="@l.Id" onsubmit="return confirm('Withdraw this listing? Buyers will no longer see it.')">
+                                        <button type="submit" class="btn-ax btn-ax-ghost btn-ax-sm">Withdraw</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

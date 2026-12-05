@@ -1,0 +1,226 @@
+@model ListingEditorViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit listing" : "Create listing";
+    Layout = "_WorkspaceLayout";
+    var f = Model.Form;
+    var auction = f.SaleType == SaleType.Auction;
+}
+<form method="post" enctype="multipart/form-data" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@f.Id" novalidate data-steps data-start-step="@Model.Step">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-4 mb-4">
+        <div>
+            <h1 class="ax-page-title">@(Model.IsEdit ? "Edit listing" : "Create listing")</h1>
+            <p class="ax-page-sub">Add an asset or a batch for verified business buyers.</p>
+        </div>
+        <ol class="ax-stepper" aria-label="Steps">
+            <li data-step-label="1"><span>1</span>Details</li>
+            <li data-step-label="2"><span>2</span>Pricing</li>
+            <li data-step-label="3"><span>3</span>Review</li>
+        </ol>
+    </div>
+
+    @if (Model.RejectionReason != null)
+    {
+        <div class="ax-alert ax-alert-red mb-4">
+            <i class="bi bi-x-octagon" aria-hidden="true"></i>
+            <div><strong>The admin rejected this listing</strong>@Model.RejectionReason Fix it, then submit it again.</div>
+        </div>
+    }
+    @if (!Model.CanSubmit)
+    {
+        <div class="ax-alert ax-alert-amber mb-4">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <div><strong>You can save drafts while your company is reviewed</strong>Submitting for review opens once an admin verifies your company.</div>
+        </div>
+    }
+    <div asp-validation-summary="ModelOnly" class="ax-error mb-3"></div>
+
+    <section data-step="1">
+        <div class="row g-4">
+            <div class="col-xl-7">
+                <div class="ax-card ax-card-body h-100">
+                    <h2 class="fs-5 mb-3">Basic information</h2>
+                    <div class="ax-field">
+                        <label asp-for="Form.Title">Listing title</label>
+                        <input asp-for="Form.Title" class="ax-input" placeholder="Dell PowerEdge R740 Server" data-review="title" />
+                        <span asp-validation-for="Form.Title"></span>
+                    </div>
+                    <div class="ax-field">
+                        <label asp-for="Form.CategoryId">Category</label>
+                        <select asp-for="Form.CategoryId" class="ax-select" data-review="category">
+                            <option value="">Choose a category</option>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <option value="@c.Id" selected="@(f.CategoryId == c.Id)">@c.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.CategoryId"></span>
+                    </div>
+                    <div class="ax-field">
+                        <label asp-for="Form.Description">Description</label>
+                        <textarea asp-for="Form.Description" class="ax-textarea" rows="5" maxlength="4000" placeholder="Model, specs, what's included and any signs of use." data-review="description"></textarea>
+                        <span asp-validation-for="Form.Description"></span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4 ax-field mb-0">
+                            <label asp-for="Form.Condition">Condition</label>
+                            <select asp-for="Form.Condition" class="ax-select" data-review="condition">
+                                @foreach (var c in ListingEditorViewModel.Conditions)
+                                {
+                                    <option value="@c" selected="@(f.Condition == c)">@c</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Form.Condition"></span>
+                        </div>
+                        <div class="col-md-3 ax-field mb-0">
+                            <label asp-for="Form.Quantity">Quantity</label>
+                            <input asp-for="Form.Quantity" class="ax-input" min="1" data-review="quantity" />
+                            <span asp-validation-for="Form.Quantity"></span>
+                        </div>
+                        <div class="col-md-5 ax-field mb-0">
+                            <label asp-for="Form.Location">Location</label>
+                            <input asp-for="Form.Location" class="ax-input" placeholder="Cairo, Egypt" data-review="location" />
+                            <span asp-validation-for="Form.Location"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-5">
+                <div class="ax-card ax-card-body h-100">
+                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                        <h2 class="fs-5 m-0">Photos</h2>
+                        <span class="small-ax text-faint">Up to 8 · JPG, PNG or WebP · 10 MB each</span>
+                    </div>
+                    <div class="ax-photo-grid">
+                        @foreach (var p in Model.Photos)
+                        {
+                            <label class="ax-photo">
+                                <img src="@p.Path" alt="" />
+                                <span class="ax-photo-remove"><input type="checkbox" name="Form.RemovePhotoIds" value="@p.Id" /> Remove</span>
+                            </label>
+                        }
+                        @foreach (var id in f.RemovePhotoIds)
+                        {
+                            <input type="hidden" name="Form.RemovePhotoIds" value="@id" />
+                        }
+                        <label class="ax-photo ax-photo-add">
+                            <i class="bi bi-camera" aria-hidden="true"></i>
+                            <strong>Add photos</strong>
+                            <span data-photo-count>No new photos chosen</span>
+                            <input type="file" name="Form.Photos" accept=".jpg,.jpeg,.png,.webp" multiple class="visually-hidden" data-photo-input />
+                        </label>
+                    </div>
+                    <span asp-validation-for="Form.Photos" class="ax-error"></span>
+                    @if (!ViewData.ModelState.IsValid && Model.Photos.Count == 0)
+                    {
+                        <p class="ax-hint">If you chose photos before, choose them again.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section data-step="2">
+        <div class="ax-card ax-card-body">
+            <div class="d-flex justify-content-between align-items-baseline mb-3">
+                <h2 class="fs-5 m-0">Sale type</h2>
+                <span class="small-ax text-faint">Choose how you want to sell this asset.</span>
+            </div>
+            <div class="row g-3 mb-4" role="radiogroup">
+                <div class="col-md-6">
+                    <label class="ax-choice">
+                        <input type="radio" name="Form.SaleType" value="FixedPrice" checked="@(!auction)" data-sale-type />
+                        <span><strong>Fixed price</strong>Set a price and sell to the first verified buyer.</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="ax-choice">
+                        <input type="radio" name="Form.SaleType" value="Auction" checked="@auction" data-sale-type />
+                        <span><strong>Auction</strong>Let verified buyers bid on your asset for a set time.</span>
+                    </label>
+                </div>
+            </div>
+
+            <div data-when="FixedPrice">
+                <div class="ax-field" style="max-width:360px">
+                    <label asp-for="Form.Price">Price for the whole lot (EGP)</label>
+                    <input asp-for="Form.Price" class="ax-input" type="number" min="1" step="1" placeholder="120000" data-review="price" />
+                    <span asp-validation-for="Form.Price"></span>
+                </div>
+            </div>
+
+            <div data-when="Auction">
+                <div class="row g-3">
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.StartingPrice">Starting bid (EGP)</label>
+                        <input asp-for="Form.StartingPrice" class="ax-input" type="number" min="1" step="1" data-review="starting" />
+                        <span asp-validation-for="Form.StartingPrice"></span>
+                    </div>
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.BidIncrement">Bid increment (EGP)</label>
+                        <input asp-for="Form.BidIncrement" class="ax-input" type="number" min="1" step="1" data-review="increment" />
+                        <span asp-validation-for="Form.BidIncrement"></span>
+                    </div>
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.DepositAmount">Buyer deposit (EGP)</label>
+                        <input asp-for="Form.DepositAmount" class="ax-input" type="number" min="0" step="1" data-review="deposit" />
+                        <span asp-validation-for="Form.DepositAmount"></span>
+                    </div>
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.AuctionDays">Runs for (days)</label>
+                        <input asp-for="Form.AuctionDays" class="ax-input" min="1" max="30" data-review="days" />
+                        <span asp-validation-for="Form.AuctionDays"></span>
+                    </div>
+                </div>
+                <p class="ax-hint mt-2">The auction starts when an admin approves the listing.</p>
+            </div>
+
+            <div class="ax-alert ax-alert-green mt-3">
+                <i class="bi bi-gift" aria-hidden="true"></i>
+                <div>Free listings and 0% commission during the pilot.</div>
+            </div>
+        </div>
+    </section>
+
+    <section data-step="3">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="ax-card ax-card-body">
+                    <h2 class="fs-5 mb-3">Review your listing</h2>
+                    <table class="ax-spec">
+                        <tr><td>Title</td><td data-out="title"></td></tr>
+                        <tr><td>Category</td><td data-out="category"></td></tr>
+                        <tr><td>Condition</td><td data-out="condition"></td></tr>
+                        <tr><td>Quantity</td><td data-out="quantity"></td></tr>
+                        <tr><td>Location</td><td data-out="location"></td></tr>
+                        <tr><td>Sale type</td><td data-out="saletype"></td></tr>
+                        <tr><td>Price</td><td data-out="pricing"></td></tr>
+                    </table>
+                    <p class="small-ax text-muted-ax mt-3 mb-0" data-out="description"></p>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="ax-card ax-card-body">
+                    <h2 class="fs-6 mb-2">What happens next</h2>
+                    <ol class="small-ax text-muted-ax ps-3 mb-0" style="line-height:1.7">
+                        <li>An admin reviews the listing, usually within one working day.</li>
+                        <li>Once approved it goes live on the marketplace.</li>
+                        <li>If something needs fixing, you'll get the reason and can submit again.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap justify-content-between gap-2 mt-4 pt-3 border-top">
+        <button type="button" class="btn-ax btn-ax-ghost" data-step-back><i class="bi bi-arrow-left" aria-hidden="true"></i>Back</button>
+        <div class="d-flex flex-wrap gap-2 ms-auto">
+            <button type="submit" name="Form.Action" value="draft" class="btn-ax btn-ax-outline">Save draft</button>
+            <button type="button" class="btn-ax btn-ax-primary" data-step-next>Next <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            <button type="submit" name="Form.Action" value="submit" class="btn-ax btn-ax-primary" data-step-final @(Model.CanSubmit ? null : "disabled")>Submit for review <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/listing-editor.js" asp-append-version="true"></script>
+}

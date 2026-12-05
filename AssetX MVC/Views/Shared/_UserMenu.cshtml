@@ -9,6 +9,9 @@
             <span class="hide-xs">@company.Name</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+            <li><a class="dropdown-item" asp-controller="Listings" asp-action="Index">My listings</a></li>
+            <li><a class="dropdown-item" asp-controller="Transactions" asp-action="Index">Transactions</a></li>
             <li><a class="dropdown-item" asp-controller="Companies" asp-action="Profile" asp-route-id="@company.Id">Company profile</a></li>
             <li><hr class="dropdown-divider" /></li>
             <li>

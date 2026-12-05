@@ -1,0 +1,22 @@
+@model VerificationStatus
+@if (Model == VerificationStatus.Unverified)
+{
+    <div class="ax-alert ax-alert-amber mb-4">
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <div><strong>Your company is waiting for verification</strong>You can prepare drafts now. Submitting listings and buying open once an admin verifies your company.</div>
+    </div>
+}
+else if (Model == VerificationStatus.MoreInfoRequired)
+{
+    <div class="ax-alert ax-alert-blue mb-4">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <div><strong>The admin needs more information</strong>Check your notifications for what to send. You can keep preparing drafts meanwhile.</div>
+    </div>
+}
+else if (Model == VerificationStatus.Rejected)
+{
+    <div class="ax-alert ax-alert-red mb-4">
+        <i class="bi bi-x-octagon" aria-hidden="true"></i>
+        <div><strong>Your company wasn't verified</strong>Check your notifications for the reason. Contact AssetX support if you think this is a mistake.</div>
+    </div>
+}

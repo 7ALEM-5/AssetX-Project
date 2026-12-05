@@ -30,6 +30,7 @@ namespace AssetX_MVC
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<CurrentCompany>();
             builder.Services.AddScoped<NotificationService>();
+            builder.Services.AddScoped<PhotoStorage>();
 
             var app = builder.Build();
 
@@ -48,6 +49,7 @@ namespace AssetX_MVC
 
             app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
             app.UseHttpsRedirection();
+            app.UseStaticFiles();
             app.UseRouting();
 
             app.UseAuthentication();
