@@ -1,47 +1,50 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - AssetX_MVC</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/AssetX_MVC.styles.css" asp-append-version="true" />
+    <partial name="_Head" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">AssetX_MVC</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+    @{
+        var nav = ViewData["Nav"] as string;
+    }
+    <header class="ax-topbar">
+        <div class="container-xl">
+            <partial name="_Logo" model="@((string?)null)" />
+            <button class="btn-ax btn-ax-ghost ax-menu-toggle" type="button" aria-controls="ax-nav" aria-expanded="false" data-ax-menu>
+                <i class="bi bi-list" aria-hidden="true"></i><span class="visually-hidden">Menu</span>
+            </button>
+            <nav class="ax-nav" id="ax-nav" aria-label="Main">
+                <a asp-controller="Marketplace" asp-action="Index" class="@(nav == "Marketplace" ? "active" : null)">Marketplace</a>
+                <a asp-controller="Marketplace" asp-action="Index" asp-route-saleType="Auction" class="@(nav == "Auctions" ? "active" : null)">Auctions</a>
+                <a href="/#how-it-works">How it works</a>
+                <a href="/#about">About</a>
+            </nav>
+            <div class="ax-top-actions">
+                @if (Current.IsSignedIn)
+                {
+                    <partial name="_UserMenu" />
+                }
+                else
+                {
+                    <a class="btn-ax btn-ax-ghost hide-xs" asp-controller="Account" asp-action="SignIn">Sign in</a>
+                    <a class="btn-ax btn-ax-primary" asp-controller="Account" asp-action="SignIn" asp-route-tab="register">List an asset</a>
+                }
             </div>
-        </nav>
+        </div>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - AssetX_MVC - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="ax-footer">
+        <div class="container-xl">
+            <partial name="_Logo" model="@((string?)null)" />
+            <span>Payments and deposits are simulated in the MVP. No real money moves through AssetX.</span>
+            <span>&copy; @DateTime.Now.Year AssetX</span>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

@@ -1,0 +1,14 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Page not found" : "Something went wrong";
+}
+<section class="ax-auth">
+    <div class="container-xl" style="max-width: 640px">
+        <div class="ax-card ax-auth-card text-center">
+            <p class="mono text-faint mb-2">@Model</p>
+            <h2>@(Model == 404 ? "We couldn't find that page" : "This page isn't available")</h2>
+            <p class="text-muted-ax mt-2">@(Model == 404 ? "The link may be wrong, or the listing is no longer on the marketplace." : "Try again, or go back to the marketplace.")</p>
+            <a class="btn-ax btn-ax-primary btn-ax-lg mt-3" asp-controller="Marketplace" asp-action="Index">Go to the marketplace</a>
+        </div>
+    </div>
+</section>

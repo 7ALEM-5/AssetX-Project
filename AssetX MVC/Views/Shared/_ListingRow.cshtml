@@ -1,0 +1,44 @@
+@model ListingCardViewModel
+<a class="ax-card ax-row-card" asp-controller="Marketplace" asp-action="Details" asp-route-id="@Model.Id">
+    <div class="ax-thumb">
+        @if (Model.IsAuction)
+        {
+            <span class="ax-pill ax-pill-auction"><i class="bi bi-hammer" aria-hidden="true"></i>Auction</span>
+        }
+        else
+        {
+            <span class="ax-pill ax-pill-dark">Fixed price</span>
+        }
+        <img src="@Model.Image" alt="" loading="lazy" />
+    </div>
+    <div class="ax-row-card-body">
+        <h3>@Model.Title</h3>
+        <div class="price num">
+            @Format.Egp(Model.Price)
+            @if (Model.IsAuction)
+            {
+                <small>@(Model.BidCount > 0 ? "Current bid" : "Starting bid") · @Format.Count(Model.BidCount, "bid", "bids") · ends in @Format.TimeLeft(Model.AuctionEnds!.Value)</small>
+            }
+            else
+            {
+                <small>for all @Model.Quantity units</small>
+            }
+        </div>
+        <div class="ax-tile-meta">
+            <span class="ax-chip">@Model.Condition</span>
+            <span class="ax-chip">@Model.Quantity units</span>
+            <span class="ax-chip">@Model.CategoryName</span>
+        </div>
+        <div class="small-ax text-muted-ax"><i class="bi bi-geo-alt" aria-hidden="true"></i> @Model.Location</div>
+        <div class="ax-row-card-foot">
+            <span class="small-ax">
+                <span class="text-muted-ax">@Model.SellerName</span>
+                @if (Model.SellerStatus == VerificationStatus.Verified)
+                {
+                    <span class="ax-verified ms-1"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Verified company</span>
+                }
+            </span>
+            <i class="bi bi-chevron-right text-faint" aria-hidden="true"></i>
+        </div>
+    </div>
+</a>

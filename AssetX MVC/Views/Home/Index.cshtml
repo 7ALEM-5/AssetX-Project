@@ -1,8 +1,103 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "B2B marketplace for business assets";
 }
+<section class="ax-hero">
+    <div class="container-xl">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <span class="ax-eyebrow">B2B ASSET MARKETPLACE</span>
+                <h1>Turn surplus assets into business opportunities.</h1>
+                <p class="ax-hero-lead">AssetX connects verified companies looking to buy, sell, bid on or source used business electronics and equipment.</p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <a class="btn-ax btn-ax-primary btn-ax-lg" asp-controller="Marketplace" asp-action="Index">Explore assets <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    <a class="btn-ax btn-ax-outline btn-ax-lg" asp-controller="Account" asp-action="SignIn" asp-route-tab="register">List your assets</a>
+                </div>
+                <div class="ax-hero-points">
+                    <div class="ax-hero-point"><i class="bi bi-shield-check" aria-hidden="true"></i><div><strong>Verified companies</strong><span>Every company is reviewed by an admin</span></div></div>
+                    <div class="ax-hero-point"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><div><strong>Three ways to trade</strong><span>Fixed price, auctions and requests</span></div></div>
+                    <div class="ax-hero-point"><i class="bi bi-recycle" aria-hidden="true"></i><div><strong>More value, less waste</strong><span>Give equipment a second life</span></div></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="ax-card ax-preview">
+                    <div class="ax-preview-head">
+                        <strong>Asset<span class="ax-logo-x">X</span> Marketplace</strong>
+                        <span class="text-muted-ax small-ax num">@Model.PublishedCount assets · @Model.VerifiedCompanies verified companies <i class="bi bi-patch-check-fill text-success" aria-hidden="true"></i></span>
+                    </div>
+                    <form asp-controller="Marketplace" asp-action="Index" method="get" role="search">
+                        <label class="ax-fake-search w-100 mb-2">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input name="q" class="border-0 bg-transparent flex-grow-1" style="outline:none" placeholder="Search assets, equipment or companies" aria-label="Search assets" />
+                        </label>
+                    </form>
+                    <div class="ax-cat-row">
+                        <a asp-controller="Marketplace" asp-action="Index" class="on">All</a>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <a asp-controller="Marketplace" asp-action="Index" asp-route-category="@c.Id">@c.Name</a>
+                        }
+                    </div>
+                    <div class="row g-3">
+                        @foreach (var card in Model.Featured)
+                        {
+                            <div class="col-sm-6"><partial name="_ListingCard" model="card" /></div>
+                        }
+                    </div>
+                    <div class="text-center mt-3"><a asp-controller="Marketplace" asp-action="Index" class="small-ax fw-semibold">View all assets <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+                </div>
+            </div>
+        </div>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+        <div class="ax-ways mt-5">
+            <a class="ax-card ax-way text-reset" asp-controller="Marketplace" asp-action="Index" asp-route-saleType="FixedPrice">
+                <span class="ax-way-icon"><i class="bi bi-tag" aria-hidden="true"></i></span>
+                <div><h3>Fixed price</h3><p>Buy and sell at a set price, with no negotiation needed.</p><small>SIMPLE. FAST. RELIABLE.</small></div>
+            </a>
+            <a class="ax-card ax-way text-reset" asp-controller="Marketplace" asp-action="Index" asp-route-saleType="Auction">
+                <span class="ax-way-icon"><i class="bi bi-hammer" aria-hidden="true"></i></span>
+                <div><h3>Auctions</h3><p>Let verified buyers compete for your assets before a set deadline.</p><small>MORE BUYERS. HIGHER RETURNS.</small></div>
+            </a>
+            <div class="ax-card ax-way">
+                <span class="ax-way-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                <div><h3>Requests for quotes</h3><p>Post what you need and compare offers from sellers.</p><small>FIND THE RIGHT MATCH.</small></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="ax-band" id="about">
+    <div class="container-xl">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-6">
+                <span class="ax-label">THE PROBLEM</span>
+                <h2>Business assets shouldn't sit idle.</h2>
+                <p class="text-muted-ax mb-0">Companies collect equipment that loses value while it waits in storage, and buyers can't easily find the supply they need. AssetX brings both sides together in Egypt, starting with electronics.</p>
+            </div>
+            <div class="col-lg-6">
+                <div class="ax-stats justify-content-lg-end">
+                    <div class="ax-stat"><strong class="num">@Model.PublishedCount</strong><span>assets on the marketplace</span></div>
+                    <div class="ax-stat"><strong class="num">@Model.VerifiedCompanies</strong><span>verified companies</span></div>
+                    <div class="ax-stat"><strong class="num">@Model.ActiveAuctions</strong><span>live auctions</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="ax-band" id="how-it-works">
+    <div class="container-xl">
+        <span class="ax-label">HOW IT WORKS</span>
+        <h2 class="mb-4">From idle equipment to a completed deal</h2>
+        <div class="ax-steps">
+            <div class="ax-card ax-step"><h3>Register your company</h3><p>Create an account and confirm your work email.</p></div>
+            <div class="ax-card ax-step"><h3>Get verified</h3><p>An AssetX admin reviews your company details and adds the verified badge.</p></div>
+            <div class="ax-card ax-step"><h3>List, bid or request</h3><p>Sell at a fixed price, run an auction or post a request for quotes.</p></div>
+            <div class="ax-card ax-step"><h3>Complete the deal</h3><p>Follow each step of the transaction and confirm when you receive the asset.</p></div>
+        </div>
+        <div class="ax-alert ax-alert-blue mt-4">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <div>Payments and deposits are simulated in the MVP. Inspection and handover happen between the two companies, outside the platform.</div>
+        </div>
+    </div>
+</section>

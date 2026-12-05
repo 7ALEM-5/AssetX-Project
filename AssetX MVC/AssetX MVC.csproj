@@ -7,4 +7,8 @@
     <RootNamespace>AssetX_MVC</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\EFMigrations\EFMigrations.csproj" />
+  </ItemGroup>
+
 </Project>

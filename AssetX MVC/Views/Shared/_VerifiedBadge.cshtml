@@ -1,0 +1,10 @@
+@model VerificationStatus
+@if (Model == VerificationStatus.Verified)
+{
+    <span class="ax-verified"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Verified</span>
+}
+else
+{
+    var badge = Badges.Verification(Model);
+    <span class="ax-pill ax-pill-@badge.Tone ax-pill-dot">@badge.Text</span>
+}

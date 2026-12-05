@@ -1,0 +1,10 @@
+@model EmptyState
+<div class="ax-card ax-empty">
+    <i class="bi @Model.Icon" aria-hidden="true"></i>
+    <h3>@Model.Title</h3>
+    <p>@Model.Text</p>
+    @if (Model.ActionText != null && Model.ActionUrl != null)
+    {
+        <a class="btn-ax btn-ax-outline" href="@Model.ActionUrl">@Model.ActionText</a>
+    }
+</div>

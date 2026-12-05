@@ -1,26 +1,48 @@
-using AssetX_MVC.Models;
-using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using AssetX_MVC.Data;
+using AssetX_MVC.Models;
+using EFMigrations.Contexts;
+using EFMigrations.Enums;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AssetX_MVC.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+        private readonly AssetXDbContext _db;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(AssetXDbContext db)
         {
-            _logger = logger;
+            _db = db;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var visible = _db.Listings.Visible();
+            var model = new HomeViewModel
+            {
+                Featured = await visible
+                    .OrderByDescending(l => l.SaleType == SaleType.Auction)
+                    .ThenByDescending(l => l.CreatedDate)
+                    .ToCards()
+                    .Take(2)
+                    .ToListAsync(),
+                Categories = await _db.Categories
+                    .OrderBy(c => c.Name)
+                    .Select(c => new CategoryOption(c.Id, c.Name, c.Listings.Count(l => l.Status == ListingStatus.Published)))
+                    .ToListAsync(),
+                PublishedCount = await visible.CountAsync(),
+                VerifiedCompanies = await _db.Companies.CountAsync(c => c.VerificationStatus == VerificationStatus.Verified),
+                ActiveAuctions = await _db.Auctions.CountAsync(a => a.Status == AuctionStatus.Active && a.EndTime > DateTime.Now)
+            };
+            return View(model);
         }
 
-        public IActionResult Privacy()
+        public IActionResult Status(int id)
         {
-            return View();
+            Response.StatusCode = id;
+            return View(id);
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

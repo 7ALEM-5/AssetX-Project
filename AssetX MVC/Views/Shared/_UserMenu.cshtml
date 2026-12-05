@@ -1,0 +1,21 @@
+@{
+    var company = await Current.GetAsync();
+}
+@if (company != null)
+{
+    <div class="dropdown">
+        <button class="ax-user dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="ax-avatar">@Format.Initials(company.Name)</span>
+            <span class="hide-xs">@company.Name</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" asp-controller="Companies" asp-action="Profile" asp-route-id="@company.Id">Company profile</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <form method="post" asp-controller="Account" asp-action="SignOut">
+                    <button class="dropdown-item" type="submit">Sign out</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+}

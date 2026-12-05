@@ -1,0 +1,43 @@
+@{
+    var side = ViewData["Side"] as string;
+    string Css(string key) => side == key ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+    <div class="ax-shell">
+        <aside class="ax-side">
+            <partial name="_Logo" model="@("ADMIN")" />
+            <nav aria-label="Admin">
+                <a href="/Admin/Dashboard" class="@Css("Overview")"><i class="bi bi-house" aria-hidden="true"></i>Overview</a>
+                <a href="/Admin/Companies/Verification" class="@Css("Verification")"><i class="bi bi-building-check" aria-hidden="true"></i>Company verification</a>
+                <a href="/Admin/Listings" class="@Css("Listings")"><i class="bi bi-file-earmark-check" aria-hidden="true"></i>Listing review</a>
+                <a href="/Admin/Monitoring" class="@Css("Monitoring")"><i class="bi bi-hammer" aria-hidden="true"></i>Auctions and RFQs</a>
+                <a href="/Admin/Companies" class="@Css("Companies")"><i class="bi bi-buildings" aria-hidden="true"></i>Companies</a>
+                <a href="/Admin/Disputes" class="@Css("Disputes")"><i class="bi bi-shield-exclamation" aria-hidden="true"></i>Disputes</a>
+            </nav>
+            <div class="ax-side-bottom">
+                <form method="post" action="/Admin/Account/SignOut">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-ax btn-ax-ghost w-100 justify-content-start px-2"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Sign out</button>
+                </form>
+            </div>
+        </aside>
+        <div>
+            <div class="ax-main-top">
+                <span class="ax-user"><span class="ax-avatar ax-avatar-dark"><i class="bi bi-person" aria-hidden="true"></i></span>@(User.Identity?.Name ?? "Platform admin")</span>
+            </div>
+            <main class="ax-main">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

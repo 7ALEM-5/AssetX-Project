@@ -1,0 +1,57 @@
+@model CompanyProfileViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+<section class="ax-page">
+    <div class="container-xl">
+        <nav class="ax-crumbs" aria-label="Breadcrumb">
+            <a asp-controller="Marketplace" asp-action="Index">Marketplace</a><span class="sep">/</span><span>Companies</span><span class="sep">/</span><span>@Model.Name</span>
+        </nav>
+
+        <div class="ax-card ax-card-body d-flex flex-wrap gap-4 align-items-center">
+            <span class="ax-avatar ax-avatar-lg">@Format.Initials(Model.Name)</span>
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h1 class="m-0" style="font-size:1.9rem">@Model.Name</h1>
+                    <partial name="_VerifiedBadge" model="Model.Status" />
+                </div>
+                <p class="text-muted-ax mb-0 mt-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> @Model.Address · On AssetX since @Format.Date(Model.MemberSince)</p>
+            </div>
+            <div class="ax-stats">
+                <div class="ax-stat"><strong class="num">@Model.Listings.Count</strong><span>listings on sale</span></div>
+                <div class="ax-stat"><strong class="num">@Model.ActiveAuctions</strong><span>live auctions</span></div>
+                <div class="ax-stat"><strong class="num">@Model.CompletedSales</strong><span>completed sales</span></div>
+            </div>
+        </div>
+
+        @if (Model.Status == VerificationStatus.Verified)
+        {
+            <div class="ax-alert ax-alert-green mt-3">
+                <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                <div>An AssetX admin reviewed this company@(Model.VerifiedOn.HasValue ? " on " + Format.Date(Model.VerifiedOn.Value) : ""). Verification confirms the business, not the condition of each asset, so check the details before you buy.</div>
+            </div>
+        }
+        else if (Model.IsMine)
+        {
+            <div class="ax-alert ax-alert-amber mt-3">
+                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                <div><strong>@Format.Verification(Model.Status)</strong>An admin is reviewing your company. You'll get a notification when it's done.</div>
+            </div>
+        }
+
+        <h2 class="fs-4 mt-5 mb-3">Assets from @Model.Name</h2>
+        @if (Model.Listings.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(new EmptyState("bi-box-seam", "No assets on sale right now", "This company has no published listings at the moment.", "Browse the marketplace", "/Marketplace"))" />
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var card in Model.Listings)
+                {
+                    <div class="col-sm-6 col-lg-4 col-xl-3"><partial name="_ListingCard" model="card" /></div>
+                }
+            </div>
+        }
+    </div>
+</section>

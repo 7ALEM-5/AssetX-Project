@@ -1,0 +1,35 @@
+@model ListingCardViewModel
+<a class="ax-card ax-tile" asp-controller="Marketplace" asp-action="Details" asp-route-id="@Model.Id">
+    <div class="ax-thumb">
+        @if (Model.IsAuction)
+        {
+            <span class="ax-pill ax-pill-auction"><i class="bi bi-hammer" aria-hidden="true"></i>Auction</span>
+        }
+        else
+        {
+            <span class="ax-pill ax-pill-dark">Fixed price</span>
+        }
+        <img src="@Model.Image" alt="" loading="lazy" />
+    </div>
+    <div class="ax-tile-body">
+        <div class="ax-tile-title">
+            <strong>@Model.Title</strong>
+            <span class="price">@Format.Egp(Model.Price)</span>
+        </div>
+        <div class="ax-tile-meta">
+            <span class="ax-chip">@Model.Condition</span>
+            <span class="ax-chip">@Model.Quantity units</span>
+        </div>
+        <div class="ax-tile-foot">
+            <span><i class="bi bi-geo-alt" aria-hidden="true"></i> @Model.Location</span>
+            @if (Model.IsAuction)
+            {
+                <span class="num">@Format.Count(Model.BidCount, "bid", "bids")</span>
+            }
+            else if (Model.SellerStatus == VerificationStatus.Verified)
+            {
+                <span class="ax-verified"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Verified</span>
+            }
+        </div>
+    </div>
+</a>

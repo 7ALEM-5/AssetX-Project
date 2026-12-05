@@ -1,0 +1,118 @@
+@model AuthPageViewModel
+@{
+    ViewData["Title"] = Model.Tab == "register" ? "Create an account" : "Sign in";
+    var register = Model.Tab == "register";
+}
+<section class="ax-auth">
+    <div class="container-xl">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <span class="ax-eyebrow">B2B ASSET MARKETPLACE</span>
+                <h1 class="lead-title">Business assets, better connected.</h1>
+                <p class="ax-hero-lead">AssetX connects verified companies to buy, sell, bid on or source surplus and used equipment. Turn idle assets into working capital.</p>
+                <div class="ax-card ax-auth-photo mt-4 d-none d-md-block">
+                    <div class="ax-thumb" style="border-radius: var(--ax-radius); aspect-ratio: 16 / 8.5">
+                        <span class="ax-pill ax-pill-green">Dell PowerEdge R740</span>
+                        <img src="~/img/assets/server.svg" alt="" />
+                        <span class="ax-chip position-absolute" style="right:.7rem; bottom:.7rem">Used - Good · 12 units</span>
+                    </div>
+                </div>
+                <p class="mono text-faint mt-4 mb-0" style="font-size:.75rem; letter-spacing:.1em">BUILT FOR BUSINESS-TO-BUSINESS TRANSACTIONS.</p>
+            </div>
+            <div class="col-lg-6">
+                <div class="ax-card ax-auth-card">
+                    <h2>@(register ? "Create your company account" : "Sign in to AssetX")</h2>
+                    <p class="text-muted-ax mt-1 mb-4">@(register ? "Register your company. An admin reviews every company before it can trade." : "Access your account to buy, sell and manage assets.")</p>
+
+                    <div class="ax-tabs" role="tablist">
+                        <a asp-action="SignIn" asp-route-returnUrl="@Model.ReturnUrl" class="@(register ? "" : "active")" role="tab" aria-selected="@(register ? "false" : "true")">Sign in</a>
+                        <a asp-action="SignIn" asp-route-tab="register" class="@(register ? "active" : "")" role="tab" aria-selected="@(register ? "true" : "false")">Create account</a>
+                    </div>
+
+                    @if (!register)
+                    {
+                        @if (Model.UnconfirmedEmail != null)
+                        {
+                            <div class="ax-alert ax-alert-amber mb-3">
+                                <i class="bi bi-envelope-exclamation" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Confirm your email first</strong>
+                                    We need to confirm @Model.UnconfirmedEmail before you can sign in.
+                                    <form method="post" asp-action="ResendConfirmation" class="mt-2">
+                                        <input type="hidden" name="email" value="@Model.UnconfirmedEmail" />
+                                        <button type="submit" class="btn-ax btn-ax-outline btn-ax-sm">Send a new confirmation link</button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                        <form method="post" asp-action="SignIn" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                            <div class="ax-field">
+                                <label asp-for="SignIn.Email">Work email</label>
+                                <input asp-for="SignIn.Email" class="ax-input" placeholder="you@company.com" autocomplete="email" />
+                                <span asp-validation-for="SignIn.Email"></span>
+                            </div>
+                            <div class="ax-field">
+                                <label asp-for="SignIn.Password">Password <button type="button" class="btn p-0 small-ax text-muted-ax" data-show-password="SignIn_Password">Show</button></label>
+                                <input asp-for="SignIn.Password" class="ax-input" placeholder="Enter your password" autocomplete="current-password" />
+                                <span asp-validation-for="SignIn.Password"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <label class="ax-check mb-0"><input asp-for="SignIn.RememberMe" /> Remember me</label>
+                            </div>
+                            <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block">Sign in</button>
+                        </form>
+                        <div class="ax-auth-foot">
+                            <span>New to AssetX? <a asp-action="SignIn" asp-route-tab="register">Create an account</a></span>
+                            <span><i class="bi bi-lock" aria-hidden="true"></i> Company approval is required to trade.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Register" novalidate>
+                            <div class="ax-field">
+                                <label asp-for="Register.CompanyName">Company name</label>
+                                <input asp-for="Register.CompanyName" class="ax-input" placeholder="Nile Tech Solutions" autocomplete="organization" />
+                                <span asp-validation-for="Register.CompanyName"></span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6 ax-field mb-0">
+                                    <label asp-for="Register.Email">Work email</label>
+                                    <input asp-for="Register.Email" class="ax-input" placeholder="you@company.com" autocomplete="email" />
+                                    <span asp-validation-for="Register.Email"></span>
+                                </div>
+                                <div class="col-sm-6 ax-field mb-0">
+                                    <label asp-for="Register.Phone">Phone</label>
+                                    <input asp-for="Register.Phone" class="ax-input" placeholder="+20 2 2345 6789" autocomplete="tel" />
+                                    <span asp-validation-for="Register.Phone"></span>
+                                </div>
+                            </div>
+                            <div class="ax-field mt-3">
+                                <label asp-for="Register.Address">Company address</label>
+                                <input asp-for="Register.Address" class="ax-input" placeholder="Street, district, city" autocomplete="street-address" />
+                                <span asp-validation-for="Register.Address"></span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6 ax-field mb-0">
+                                    <label asp-for="Register.Password">Password</label>
+                                    <input asp-for="Register.Password" class="ax-input" autocomplete="new-password" />
+                                    <span asp-validation-for="Register.Password"></span>
+                                </div>
+                                <div class="col-sm-6 ax-field mb-0">
+                                    <label asp-for="Register.ConfirmPassword">Confirm password</label>
+                                    <input asp-for="Register.ConfirmPassword" class="ax-input" autocomplete="new-password" />
+                                    <span asp-validation-for="Register.ConfirmPassword"></span>
+                                </div>
+                            </div>
+                            <p class="ax-hint mt-3">Use at least 8 characters.</p>
+                            <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block mt-2">Create account</button>
+                        </form>
+                        <div class="ax-auth-foot">
+                            <span>Already registered? <a asp-action="SignIn">Sign in</a></span>
+                            <span><i class="bi bi-shield-check" aria-hidden="true"></i> We review every company before it can trade.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
