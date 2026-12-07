@@ -21,6 +21,7 @@ namespace AssetX_MVC.Models
         public decimal? Price { get; set; }
         public int BidCount { get; set; }
         public DateTime? AuctionEnds { get; set; }
+        public int? AuctionId { get; set; }
         public string? ImagePath { get; set; }
         public int SellerId { get; set; }
         public string SellerName { get; set; } = "";

@@ -31,6 +31,8 @@ namespace AssetX_MVC
             builder.Services.AddScoped<CurrentCompany>();
             builder.Services.AddScoped<NotificationService>();
             builder.Services.AddScoped<PhotoStorage>();
+            builder.Services.AddScoped<AuctionService>();
+            builder.Services.AddHostedService<AuctionCloser>();
 
             var app = builder.Build();
 

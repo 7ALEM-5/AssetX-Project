@@ -1,0 +1,227 @@
+@model AuctionDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var canBid = Model.ViewerStatus == VerificationStatus.Verified;
+    var error = ViewData.ModelState["Bid.Amount"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<section class="ax-page pt-4">
+    <div class="container-xl">
+        <nav class="ax-crumbs" aria-label="Breadcrumb">
+            <a asp-controller="Marketplace" asp-action="Index">Marketplace</a><span class="sep">/</span>
+            <a asp-action="Index">Auctions</a><span class="sep">/</span>
+            <span>@Model.Title</span>
+        </nav>
+
+        <div class="row g-4">
+            <div class="col-lg-7" data-gallery>
+                <div class="ax-gallery-main">
+                    <img src="@Model.Images[0]" alt="@Model.Title" data-gallery-main />
+                </div>
+                @if (Model.Images.Count > 1)
+                {
+                    <div class="ax-gallery-thumbs">
+                        @for (var i = 0; i < Model.Images.Count; i++)
+                        {
+                            <button type="button" class="@(i == 0 ? "on" : "")" data-gallery-thumb="@Model.Images[i]" aria-pressed="@(i == 0 ? "true" : "false")" aria-label="Show photo @(i + 1)">
+                                <img src="@Model.Images[i]" alt="" />
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-5">
+                <div class="ax-card ax-card-body ax-bid-panel">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        @if (Model.Live)
+                        {
+                            <span class="ax-live"><span class="ax-live-dot"></span>Live now</span>
+                            <div class="text-end">
+                                <span class="small-ax text-muted-ax d-block">Ends in</span>
+                                <span class="ax-countdown ax-countdown-lg" data-ends="@Model.EndTime.ToString("o")">@Format.TimeLeft(Model.EndTime)</span>
+                            </div>
+                        }
+                        else if (Model.Status == AuctionStatus.Cancelled)
+                        {
+                            <span class="ax-pill ax-pill-grey">Cancelled</span>
+                        }
+                        else
+                        {
+                            <span class="ax-pill ax-pill-grey">Ended</span>
+                            <span class="small-ax text-muted-ax">Closed @Format.DateTime(Model.EndTime)</span>
+                        }
+                    </div>
+
+                    <h1 class="mt-3 mb-2" style="font-size:1.9rem">@Model.Title</h1>
+                    <p class="text-muted-ax mb-3">@Model.Description</p>
+
+                    <div class="ax-meta-row">
+                        <span><i class="bi bi-geo-alt" aria-hidden="true"></i>@Model.Location</span>
+                        <span><i class="bi bi-box" aria-hidden="true"></i>@Model.Quantity units</span>
+                        <span><i class="bi bi-hammer" aria-hidden="true"></i>@Format.Count(Model.Bids.Count, "bid", "bids")</span>
+                        <span class="d-flex align-items-center gap-2">
+                            Seller
+                            <a class="fw-semibold text-body" asp-controller="Companies" asp-action="Profile" asp-route-id="@Model.SellerId">@Model.SellerName</a>
+                            <partial name="_VerifiedBadge" model="Model.SellerStatus" />
+                        </span>
+                    </div>
+
+                    <div class="ax-bid-stats">
+                        <div>
+                            <span>@(Model.Status == AuctionStatus.Ended && Model.Highest.HasValue ? "Winning bid" : "Current highest bid")</span>
+                            <strong class="num ax-bid-top">@Format.Egp(Model.Highest ?? Model.StartingPrice)</strong>
+                        </div>
+                        <div><span>Starting bid</span><strong class="num">@Format.Egp(Model.StartingPrice)</strong></div>
+                        <div><span>Bid increment</span><strong class="num">@Format.Egp(Model.BidIncrement)</strong></div>
+                        <div><span>Quantity</span><strong class="num">@Model.Quantity units</strong></div>
+                    </div>
+
+                    @if (Model.Live)
+                    {
+                        if (Model.IsOwner)
+                        {
+                            <div class="ax-alert ax-alert-green mb-0"><i class="bi bi-person-check" aria-hidden="true"></i><div><strong>This is your auction</strong>You'll get a notification for every new bid and when it ends.</div></div>
+                        }
+                        else if (!Model.SignedIn)
+                        {
+                            <a class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block" asp-controller="Account" asp-action="SignIn" asp-route-returnUrl="@returnUrl">Sign in to bid</a>
+                        }
+                        else if (!canBid)
+                        {
+                            <div class="ax-alert ax-alert-amber mb-0"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><div><strong>Your company isn't verified yet</strong>Bidding opens once an admin verifies your company.</div></div>
+                        }
+                        else
+                        {
+                            if (Model.IAmLeading)
+                            {
+                                <div class="ax-alert ax-alert-green mb-0"><i class="bi bi-trophy" aria-hidden="true"></i><div><strong>You have the highest bid</strong>We'll let you know if someone outbids you.</div></div>
+                                @if (Model.MyDeposit == DepositStatus.Held)
+                                {
+                                    <p class="small-ax text-muted-ax mt-2 mb-0"><i class="bi bi-shield-check" aria-hidden="true"></i> Your deposit of @Format.Egp(Model.DepositAmount) is held for this auction.</p>
+                                }
+                            }
+                            else
+                            {
+                                if (Model.IHaveBid)
+                                {
+                                    <div class="ax-alert ax-alert-amber"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i><div><strong>You've been outbid</strong>Bid at least @Format.Egp(Model.MinimumBid) to take the lead.</div></div>
+                                }
+                                <form method="post" asp-action="Bid" asp-route-id="@Model.Id" novalidate>
+                                    <label for="Bid_Amount" class="fw-semibold small-ax mb-1 d-block">Your bid</label>
+                                    <div class="ax-bid-row">
+                                        <div class="ax-money @(error != null ? "invalid" : "")">
+                                            <span>EGP</span>
+                                            <input id="Bid_Amount" name="Bid.Amount" type="number" inputmode="numeric" min="@Model.MinimumBid.ToString("0")" step="1"
+                                                   value="@Model.Bid.Amount?.ToString("0")" class="ax-input" aria-describedby="bid-help" />
+                                        </div>
+                                        <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg">Place a bid</button>
+                                    </div>
+                                    @if (error != null)
+                                    {
+                                        <p class="ax-error mt-1 mb-0" role="alert">@error</p>
+                                    }
+                                    <p id="bid-help" class="ax-hint mt-1 mb-0">Minimum bid is @Format.Egp(Model.MinimumBid).</p>
+                                    @if (Model.NeedsDeposit)
+                                    {
+                                        <label class="ax-check mt-3 ax-deposit">
+                                            <input type="checkbox" name="Bid.AcceptDeposit" value="true" checked="@Model.Bid.AcceptDeposit" />
+                                            <span>I agree to a refundable deposit of <strong class="num">@Format.Egp(Model.DepositAmount)</strong>. It's held until the auction ends and returned if I don't win. Sandbox only, no real money moves.</span>
+                                        </label>
+                                    }
+                                    else if (Model.MyDeposit == DepositStatus.Held)
+                                    {
+                                        <p class="small-ax text-muted-ax mt-2 mb-0"><i class="bi bi-shield-check" aria-hidden="true"></i> Your deposit of @Format.Egp(Model.DepositAmount) is held for this auction.</p>
+                                    }
+                                </form>
+                            }
+                        }
+                    }
+                    else if (Model.Winner != null)
+                    {
+                        if (Model.Winner.IsMine)
+                        {
+                            <div class="ax-alert ax-alert-green mb-0"><i class="bi bi-trophy" aria-hidden="true"></i><div><strong>You won this auction</strong>Your payment is held while you arrange the handover with the seller.</div></div>
+                        }
+                        else if (Model.IsOwner)
+                        {
+                            <div class="ax-alert ax-alert-green mb-0"><i class="bi bi-check2-circle" aria-hidden="true"></i><div><strong>Sold to @Model.Winner.BidderName</strong>The buyer's payment is held. Arrange the handover from the transaction page.</div></div>
+                        }
+                        else
+                        {
+                            <div class="ax-alert ax-alert-blue mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>This auction has ended</strong>@(Model.IHaveBid ? "You didn't win this time. Your deposit was returned." : "The highest bidder won the asset.")</div></div>
+                        }
+                        @if (Model.TransactionId.HasValue)
+                        {
+                            <a class="btn-ax btn-ax-primary btn-ax-block mt-3" asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionId">View transaction</a>
+                        }
+                    }
+                    else
+                    {
+                        <div class="ax-alert ax-alert-blue mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>No longer taking bids</strong>@(Model.Status == AuctionStatus.Cancelled ? "The seller withdrew this auction." : "This auction ended without any bids.")</div></div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-7">
+                <div class="ax-card h-100">
+                    <div class="ax-card-head">
+                        <div><h2>Bid history</h2></div>
+                        <span class="small-ax text-muted-ax">@Format.Count(Model.Bids.Count, "bid", "bids")</span>
+                    </div>
+                    @if (Model.Bids.Count == 0)
+                    {
+                        <p class="text-muted-ax px-4 pb-4 mb-0">No bids yet. Bidding starts at @Format.Egp(Model.StartingPrice).</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="ax-table">
+                                <thead><tr><th>#</th><th>Bidder</th><th class="text-end">Bid amount</th><th>Time</th></tr></thead>
+                                <tbody>
+                                    @foreach (var b in Model.Bids)
+                                    {
+                                        <tr class="@(b.IsTop ? "ax-row-top" : "")">
+                                            <td class="text-muted-ax num">@b.Number</td>
+                                            <td>
+                                                <span class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                                    <span class="@(b.IsTop ? "fw-semibold" : "")">@b.BidderName@(b.IsMine ? " (you)" : "")</span>
+                                                    @if (b.IsTop)
+                                                    {
+                                                        <span class="ax-pill ax-pill-auction">@(Model.Status == AuctionStatus.Ended ? "Winning bid" : "Latest bid")</span>
+                                                    }
+                                                </span>
+                                            </td>
+                                            <td class="text-end num fw-semibold">@Format.Egp(b.Amount)</td>
+                                            <td class="small-ax text-muted-ax">@Format.DateTime(b.Time)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="ax-card ax-card-body h-100">
+                    <h2 class="fs-5">Auction details</h2>
+                    <table class="ax-spec">
+                        <tr><td>Condition</td><td>@Model.Condition</td></tr>
+                        <tr><td>Category</td><td>@Model.CategoryName</td></tr>
+                        <tr><td>Location</td><td>@Model.Location</td></tr>
+                        <tr><td>Units available</td><td class="num">@Model.Quantity</td></tr>
+                        <tr><td>Deposit</td><td class="num">@(Model.DepositAmount > 0 ? Format.Egp(Model.DepositAmount) + ", refundable" : "None")</td></tr>
+                        <tr><td>Started</td><td>@Format.DateTime(Model.StartTime)</td></tr>
+                        <tr><td>@(Model.Live ? "Ends" : "Ended")</td><td>@Format.DateTime(Model.EndTime)</td></tr>
+                    </table>
+                    <div class="ax-alert ax-alert-green mt-3 mb-0">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <div><strong>Highest bid wins when the auction ends</strong>The winner's payment is held by AssetX while both companies arrange the handover. Everyone else gets their deposit back.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -49,6 +49,7 @@ namespace AssetX_MVC.Data
                     : l.Price,
                 BidCount = l.Auction != null ? l.Auction.Bids.Count : 0,
                 AuctionEnds = l.Auction != null ? l.Auction.EndTime : null,
+                AuctionId = l.Auction != null ? (int?)l.Auction.Id : null,
                 ImagePath = l.Images.OrderBy(i => i.Id).Select(i => i.ImagePath).FirstOrDefault(),
                 SellerId = l.SellerCompanyId,
                 SellerName = l.SellerCompany.Name,

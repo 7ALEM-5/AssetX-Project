@@ -162,6 +162,17 @@ namespace AssetX_MVC.Controllers
             transaction.CompletedDate = DateTime.Now;
             var listing = transaction.Listing ?? transaction.Auction?.Listing;
             if (listing != null) listing.Status = ListingStatus.Sold;
+            if (transaction.AuctionId != null)
+            {
+                var deposits = await _db.Deposits
+                    .Where(d => d.AuctionId == transaction.AuctionId && d.CompanyId == transaction.BuyerCompanyId && d.Status == DepositStatus.Held)
+                    .ToListAsync();
+                foreach (var deposit in deposits)
+                {
+                    deposit.Status = DepositStatus.Released;
+                    deposit.ReleasedDate = DateTime.Now;
+                }
+            }
 
             _notifications.Add(transaction.SellerCompanyId, NotificationTypes.Transaction,
                 $"{transaction.BuyerCompany.Name} confirmed receipt{(listing != null ? $" of \"{listing.Title}\"" : "")}. The deal is complete and {Format.Egp(transaction.Amount - transaction.CommissionAmount)} is released to you.");
@@ -291,7 +302,7 @@ namespace AssetX_MVC.Controllers
             if (model == null) return null;
 
             var paid = model.Status != TransactionStatus.Pending && model.Status != TransactionStatus.Cancelled;
-            model.Timeline.Add(new("Transaction created", $"{model.BuyerName} started the purchase.", model.CreatedDate, true));
+            model.Timeline.Add(new("Transaction created", model.Source == "Auction" ? $"{model.BuyerName} won the auction." : $"{model.BuyerName} started the purchase.", model.CreatedDate, true));
             model.Timeline.Add(new("Payment held", "The payment is held by AssetX (simulated).", paid ? model.CreatedDate : null, paid));
             model.Timeline.Add(new("Seller notified", $"{model.SellerName} was asked to prepare the handover.", paid ? model.CreatedDate : null, paid));
             foreach (var d in model.Disputes)

@@ -1,0 +1,55 @@
+@model AuctionsIndexViewModel
+@{
+    ViewData["Title"] = "Live auctions";
+    var sorts = new (string Key, string Label)[]
+    {
+        ("ending", "Ending soon"),
+        ("newest", "Newest"),
+        ("bids", "Most bids"),
+        ("price_asc", "Lowest bid"),
+        ("price_desc", "Highest bid")
+    };
+}
+<section class="ax-page">
+    <div class="container-xl">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <h1 class="ax-page-title">Live auctions</h1>
+                <p class="ax-page-sub mb-0">Bid on business electronics from verified companies. The highest bid wins when the timer runs out.</p>
+            </div>
+            <div class="d-flex gap-4 small-ax">
+                <span><strong class="num fs-5 d-block" style="color:var(--ax-ink)">@Model.Live.Count</strong><span class="text-muted-ax">live now</span></span>
+                <span><strong class="num fs-5 d-block" style="color:var(--ax-ink)">@Model.EndingToday</strong><span class="text-muted-ax">ending in 24 hours</span></span>
+                <span><strong class="num fs-5 d-block" style="color:var(--ax-ink)">@Model.TotalBids</strong><span class="text-muted-ax">bids placed</span></span>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4 mb-3" aria-label="Sort auctions">
+            @foreach (var s in sorts)
+            {
+                var on = Model.Sort == s.Key;
+                <a asp-action="Index" asp-route-sort="@s.Key" aria-current="@(on ? "true" : null)"
+                   class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@s.Label</a>
+            }
+        </div>
+
+        @if (Model.Live.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(new EmptyState("bi-hammer", "No live auctions right now", "New auctions open as soon as their listings are approved. Browse fixed-price assets in the meantime.", "Browse the marketplace", "/Marketplace"))" />
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var card in Model.Live)
+                {
+                    <div class="col-sm-6 col-lg-4 col-xl-3">
+                        <div class="position-relative h-100">
+                            <partial name="_ListingCard" model="card" />
+                            <span class="ax-pill ax-pill-green ax-card-timer"><i class="bi bi-clock" aria-hidden="true"></i><span class="ax-countdown" data-ends="@card.AuctionEnds!.Value.ToString("o")">@Format.TimeLeft(card.AuctionEnds!.Value)</span></span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

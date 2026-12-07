@@ -1,0 +1,127 @@
+@model MyBidsViewModel
+@{
+    ViewData["Title"] = "Auctions and bids";
+    Layout = "_WorkspaceLayout";
+    var tabs = new (string Key, string Label, int Count)[]
+    {
+        ("active", "Active", Model.ActiveCount),
+        ("won", "Won", Model.WonCount),
+        ("ended", "Ended", Model.EndedCount)
+    };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="ax-page-title">Auctions and bids</h1>
+        <p class="ax-page-sub">Follow the auctions you're bidding on and the deposits you've paid.</p>
+    </div>
+    <a class="btn-ax btn-ax-primary" asp-action="Index"><i class="bi bi-hammer" aria-hidden="true"></i>Browse live auctions</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-trophy", "Highest bidder", Model.Leading.ToString()))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-arrow-up-circle", "Outbid", Model.Outbid.ToString(), null, "amber"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-bag-check", "Won", Model.WonCount.ToString(), "/Auctions/MyBids?tab=won", "blue"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-shield-check", "Deposits held", Format.Egp(Model.DepositsHeld)))" /></div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Filter">
+    @foreach (var t in tabs)
+    {
+        var on = Model.Tab == t.Key;
+        <a role="tab" aria-selected="@(on ? "true" : "false")" asp-action="MyBids" asp-route-tab="@t.Key"
+           class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@t.Label <span class="num opacity-75">@t.Count</span></a>
+    }
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    var empty = Model.Tab switch
+    {
+        "won" => new EmptyState("bi-trophy", "No wins yet", "Auctions you win show up here with a link to the deal."),
+        "ended" => new EmptyState("bi-clock-history", "No ended auctions", "Auctions you bid on and didn't win show up here."),
+        _ => new EmptyState("bi-hammer", "You're not bidding on anything", "Find a live auction and place your first bid.", "Browse live auctions", "/Auctions")
+    };
+    <partial name="_EmptyState" model="empty" />
+}
+else
+{
+    <div class="ax-card mb-4">
+        <div class="table-responsive">
+            <table class="ax-table">
+                <thead>
+                    <tr><th>Asset</th><th>Status</th><th class="text-end">Your bid</th><th class="text-end">Highest bid</th><th>@(Model.Tab == "active" ? "Ends in" : "Ended")</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="ax-thumb rounded-2 flex-none" style="width:64px;aspect-ratio:4/3"><img src="@r.Image" alt="" /></span>
+                                    <div><div class="fw-semibold">@r.Title</div><div class="small-ax text-muted-ax">@Format.Count(r.BidCount, "bid", "bids")</div></div>
+                                </div>
+                            </td>
+                            <td><partial name="_StatusBadge" model="BidBadges.For(r.State)" /></td>
+                            <td class="text-end num text-nowrap">@Format.Egp(r.MyBid)</td>
+                            <td class="text-end num fw-semibold text-nowrap">@Format.Egp(r.Highest)</td>
+                            <td class="small-ax">
+                                @if (r.Open)
+                                {
+                                    <span class="ax-countdown" data-ends="@r.EndTime.ToString("o")">@Format.TimeLeft(r.EndTime)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted-ax">@Format.Date(r.EndTime)</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (r.State == MyBidState.Outbid)
+                                {
+                                    <a class="btn-ax btn-ax-primary btn-ax-sm" asp-action="Details" asp-route-id="@r.AuctionId">Bid @Format.Egp(r.Highest + r.Increment)</a>
+                                }
+                                else if (r.TransactionId.HasValue)
+                                {
+                                    <a class="btn-ax btn-ax-primary btn-ax-sm" asp-controller="Transactions" asp-action="Details" asp-route-id="@r.TransactionId">View transaction</a>
+                                }
+                                else
+                                {
+                                    <a class="btn-ax btn-ax-outline btn-ax-sm" asp-action="Details" asp-route-id="@r.AuctionId">View auction</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="ax-card">
+    <div class="ax-card-head">
+        <div><h2>Deposits</h2><p>A refundable deposit is held when you first bid on an auction. It's returned when the auction ends, or when you confirm receipt if you win.</p></div>
+    </div>
+    @if (Model.Deposits.Count == 0)
+    {
+        <p class="text-muted-ax px-4 pb-4 mb-0">You haven't paid any deposits yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ax-table">
+                <thead><tr><th>Auction</th><th>Status</th><th class="text-end">Amount</th><th>Paid</th><th>Returned</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Deposits)
+                    {
+                        <tr>
+                            <td><a class="fw-semibold text-body" asp-action="Details" asp-route-id="@d.AuctionId">@d.Title</a></td>
+                            <td><partial name="_StatusBadge" model="BidBadges.Deposit(d.Status)" /></td>
+                            <td class="text-end num text-nowrap">@Format.Egp(d.Amount)</td>
+                            <td class="small-ax text-muted-ax">@Format.Date(d.CreatedDate)</td>
+                            <td class="small-ax text-muted-ax">@(d.ReleasedDate.HasValue ? Format.Date(d.ReleasedDate.Value) : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

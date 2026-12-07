@@ -1,5 +1,5 @@
 @model ListingCardViewModel
-<a class="ax-card ax-tile" asp-controller="Marketplace" asp-action="Details" asp-route-id="@Model.Id">
+<a class="ax-card ax-tile" href="@(Model.IsAuction && Model.AuctionId.HasValue ? "/Auctions/Details/" + Model.AuctionId : "/Marketplace/Details/" + Model.Id)">
     <div class="ax-thumb">
         @if (Model.IsAuction)
         {
