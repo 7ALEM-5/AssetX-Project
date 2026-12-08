@@ -17,7 +17,10 @@
         <h1 class="ax-page-title">Dashboard</h1>
         <p class="ax-page-sub">Manage your listings, follow your deals and grow your business on AssetX.</p>
     </div>
-    <a class="btn-ax btn-ax-primary" asp-controller="Listings" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Create listing</a>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <partial name="_DashboardSwitch" model="@("selling")" />
+        <a class="btn-ax btn-ax-primary" asp-controller="Listings" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Create listing</a>
+    </div>
 </div>
 
 <partial name="_VerificationBanner" model="Model.Status" />

@@ -1,0 +1,77 @@
+@model RfqEditorViewModel
+@{
+    ViewData["Title"] = "Request a quote";
+    Layout = "_WorkspaceLayout";
+    ViewData["Side"] = "Rfqs";
+    var f = Model.Form;
+}
+<nav class="ax-crumbs" aria-label="Breadcrumb">
+    <a asp-action="Mine">My requests</a><span class="sep">/</span><span>New request</span>
+</nav>
+<h1 class="ax-page-title">Request a quote</h1>
+<p class="ax-page-sub mb-4">Tell verified sellers what you need. They send offers, and you choose the one that fits.</p>
+
+@if (!Model.CanPublish)
+{
+    <div class="ax-alert ax-alert-amber mb-4">
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <div><strong>Your company isn't verified yet</strong>You can publish requests once an admin verifies your company.</div>
+    </div>
+}
+
+<form method="post" asp-action="Create" novalidate>
+    <div asp-validation-summary="ModelOnly" class="ax-error mb-3"></div>
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="ax-card ax-card-body">
+                <div class="ax-field">
+                    <label asp-for="Form.Title">What do you need?</label>
+                    <input asp-for="Form.Title" class="ax-input" maxlength="200" placeholder="Business laptops for training lab" />
+                    <span asp-validation-for="Form.Title"></span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 ax-field mb-0">
+                        <label asp-for="Form.CategoryId">Category</label>
+                        <select asp-for="Form.CategoryId" class="ax-select">
+                            <option value="">Choose a category</option>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <option value="@c.Id" selected="@(f.CategoryId == c.Id)">@c.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.CategoryId"></span>
+                    </div>
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.Quantity">Quantity</label>
+                        <input asp-for="Form.Quantity" class="ax-input" type="number" min="1" />
+                        <span asp-validation-for="Form.Quantity"></span>
+                    </div>
+                    <div class="col-md-3 ax-field mb-0">
+                        <label asp-for="Form.Deadline">Offers until</label>
+                        <input asp-for="Form.Deadline" class="ax-input" type="date" value="@f.Deadline?.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" max="@DateTime.Today.AddDays(90).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="Form.Deadline"></span>
+                    </div>
+                </div>
+                <div class="ax-field mt-3 mb-0">
+                    <label asp-for="Form.Description">Details</label>
+                    <textarea asp-for="Form.Description" class="ax-textarea" rows="7" maxlength="4000"
+                              placeholder="Specs, acceptable condition, delivery location and anything else sellers should know."></textarea>
+                    <span asp-validation-for="Form.Description"></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="ax-card ax-card-body">
+                <h2 class="fs-5">How it works</h2>
+                <ol class="text-muted-ax ps-3 mb-4" style="line-height:1.7">
+                    <li>Verified sellers see your request and send offers until the deadline.</li>
+                    <li>Only you see their prices and terms.</li>
+                    <li>Select the best offer. Your payment is held while you arrange the handover.</li>
+                </ol>
+                <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block" @(Model.CanPublish ? null : "disabled")>Publish request</button>
+                <a class="btn-ax btn-ax-ghost btn-ax-block mt-2" asp-action="Mine">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>

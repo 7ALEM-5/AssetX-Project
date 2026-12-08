@@ -1,0 +1,97 @@
+@model BuyerDashboardViewModel
+@{
+    ViewData["Title"] = "Buyer dashboard";
+    Layout = "_WorkspaceLayout";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="ax-page-title">Buyer dashboard</h1>
+        <p class="ax-page-sub">Track your bids, requests for quotes and purchases.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <partial name="_DashboardSwitch" model="@("buying")" />
+        <a class="btn-ax btn-ax-primary" asp-controller="Rfqs" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Request a quote</a>
+    </div>
+</div>
+
+<partial name="_VerificationBanner" model="Model.Status" />
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-hammer", "Active bids", Model.ActiveBids.ToString(), "/Auctions/MyBids"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-file-earmark-text", "Open requests", Model.OpenRfqs.ToString(), "/Rfqs/Mine", "blue"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-inbox", "Offers received", Model.OffersReceived.ToString(), "/Rfqs/Mine", "amber"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-bag-check", "Open purchases", Model.OpenPurchases.ToString(), "/Transactions?tab=buying"))" /></div>
+</div>
+
+<div class="ax-card mb-4">
+    <div class="ax-card-head">
+        <div><h2>Your activity</h2><p>Live bids, open requests and purchases in progress.</p></div>
+    </div>
+    @if (Model.Activity.Count == 0)
+    {
+        <div class="ax-empty pt-2">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <h3>Nothing in progress</h3>
+            <p>Bid on an auction, buy at a fixed price or ask sellers for quotes.</p>
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a class="btn-ax btn-ax-outline" href="/Auctions">Browse auctions</a>
+                <a class="btn-ax btn-ax-outline" href="/Rfqs/Create">Request a quote</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="ax-table">
+                <thead><tr><th>Asset</th><th>Status</th><th>Details</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Activity)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    @if (string.IsNullOrEmpty(a.Image))
+                                    {
+                                        <span class="ax-icon-thumb rounded-2 flex-none" style="width:64px;aspect-ratio:4/3"><i class="bi @a.Icon" aria-hidden="true"></i></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ax-thumb rounded-2 flex-none" style="width:64px;aspect-ratio:4/3"><img src="@a.Image" alt="" /></span>
+                                    }
+                                    <span class="fw-semibold">@a.Title</span>
+                                </div>
+                            </td>
+                            <td><partial name="_StatusBadge" model="a.Badge" /></td>
+                            <td class="small-ax">
+                                <strong class="d-block num" style="color:var(--ax-ink)">@a.Detail</strong>
+                                <span class="text-muted-ax">@a.Note</span>
+                                @if (a.Ends.HasValue)
+                                {
+                                    <span class="ax-countdown" style="color:var(--ax-green)" data-ends="@a.Ends.Value.ToString("o")">@Format.TimeLeft(a.Ends.Value)</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap"><a class="btn-ax btn-ax-outline btn-ax-sm" href="@a.Url">@a.ActionText</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (Model.Recommended.Count > 0)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <h2 class="fs-4 mb-1">Recommended for your business</h2>
+            <p class="text-muted-ax mb-0">Assets that match what you've been sourcing.</p>
+        </div>
+        <a class="btn-ax btn-ax-primary" asp-controller="Marketplace" asp-action="Index">Browse marketplace</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var card in Model.Recommended)
+        {
+            <div class="col-md-4"><partial name="_ListingCard" model="card" /></div>
+        }
+    </div>
+}

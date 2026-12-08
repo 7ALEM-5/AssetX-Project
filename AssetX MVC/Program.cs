@@ -33,6 +33,8 @@ namespace AssetX_MVC
             builder.Services.AddScoped<PhotoStorage>();
             builder.Services.AddScoped<AuctionService>();
             builder.Services.AddHostedService<AuctionCloser>();
+            builder.Services.AddScoped<RfqService>();
+            builder.Services.AddHostedService<RfqCloser>();
 
             var app = builder.Build();
 

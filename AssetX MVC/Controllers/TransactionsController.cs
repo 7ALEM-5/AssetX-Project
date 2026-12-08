@@ -302,7 +302,12 @@ namespace AssetX_MVC.Controllers
             if (model == null) return null;
 
             var paid = model.Status != TransactionStatus.Pending && model.Status != TransactionStatus.Cancelled;
-            model.Timeline.Add(new("Transaction created", model.Source == "Auction" ? $"{model.BuyerName} won the auction." : $"{model.BuyerName} started the purchase.", model.CreatedDate, true));
+            model.Timeline.Add(new("Transaction created", model.Source switch
+            {
+                "Auction" => $"{model.BuyerName} won the auction.",
+                "Request for quotes" => $"{model.BuyerName} selected {model.SellerName}'s offer.",
+                _ => $"{model.BuyerName} started the purchase."
+            }, model.CreatedDate, true));
             model.Timeline.Add(new("Payment held", "The payment is held by AssetX (simulated).", paid ? model.CreatedDate : null, paid));
             model.Timeline.Add(new("Seller notified", $"{model.SellerName} was asked to prepare the handover.", paid ? model.CreatedDate : null, paid));
             foreach (var d in model.Disputes)

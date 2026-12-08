@@ -1,0 +1,81 @@
+@model RfqIndexViewModel
+@{
+    ViewData["Title"] = "Requests for quotes";
+}
+<section class="ax-page">
+    <div class="container-xl">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <h1 class="ax-page-title">Requests for quotes</h1>
+                <p class="ax-page-sub mb-0">Companies post what they need. Verified sellers send offers, and the buyer picks one.</p>
+            </div>
+            <a class="btn-ax btn-ax-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Request a quote</a>
+        </div>
+
+        <form method="get" asp-action="Index" class="mt-4">
+            <div class="ax-search" role="search">
+                <div class="ax-search-box">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input name="q" value="@Model.Q" class="ax-input" placeholder="Search requests or companies" aria-label="Search requests" />
+                </div>
+                @if (Model.Category.HasValue)
+                {
+                    <input type="hidden" name="category" value="@Model.Category" />
+                }
+                <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg px-4">Search</button>
+            </div>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2 mt-3 mb-4" aria-label="Filter by category">
+            <a asp-action="Index" asp-route-q="@Model.Q" aria-current="@(Model.Category == null ? "true" : null)"
+               class="btn-ax btn-ax-sm @(Model.Category == null ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">All</a>
+            @foreach (var c in Model.Categories.Where(c => c.Count > 0 || c.Id == Model.Category))
+            {
+                var on = Model.Category == c.Id;
+                <a asp-action="Index" asp-route-category="@c.Id" asp-route-q="@Model.Q" aria-current="@(on ? "true" : null)"
+                   class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@c.Name <span class="num opacity-75">@c.Count</span></a>
+            }
+        </div>
+
+        @if (Model.Rfqs.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(new EmptyState("bi-file-earmark-text", "No open requests", string.IsNullOrWhiteSpace(Model.Q) && Model.Category == null ? "Nobody is asking for quotes right now. Need something? Post your own request." : "No requests match your search. Try other words or another category.", "Request a quote", "/Rfqs/Create"))" />
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var r in Model.Rfqs)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <a class="ax-card ax-rfq-card" asp-action="Details" asp-route-id="@r.Id">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="ax-chip">@r.CategoryName</span>
+                                @if (r.IsMine)
+                                {
+                                    <span class="ax-pill ax-pill-blue">Your request</span>
+                                }
+                                else if (r.IQuoted)
+                                {
+                                    <span class="ax-pill ax-pill-green">You quoted</span>
+                                }
+                            </div>
+                            <h3>@r.Title</h3>
+                            <p>@r.Description</p>
+                            <div class="d-flex flex-wrap gap-3 small-ax text-muted-ax">
+                                <span><i class="bi bi-box" aria-hidden="true"></i> @Format.Count(r.Quantity, "unit", "units")</span>
+                                <span><i class="bi bi-inbox" aria-hidden="true"></i> @Format.Count(r.OfferCount, "offer", "offers")</span>
+                            </div>
+                            <div class="ax-rfq-foot">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="ax-avatar" style="width:28px;height:28px;font-size:.7rem">@Format.Initials(r.BuyerName)</span>
+                                    @r.BuyerName
+                                </span>
+                                <span class="text-nowrap"><i class="bi bi-calendar-event" aria-hidden="true"></i> @Format.TimeLeft(r.Deadline) left</span>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

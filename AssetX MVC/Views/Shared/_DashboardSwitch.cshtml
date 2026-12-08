@@ -1,0 +1,5 @@
+@model string
+<nav class="ax-switch" aria-label="Dashboard view">
+    <a asp-controller="Dashboard" asp-action="Index" class="@(Model == "selling" ? "on" : null)" aria-current="@(Model == "selling" ? "page" : null)"><i class="bi bi-tag" aria-hidden="true"></i>Selling</a>
+    <a asp-controller="Dashboard" asp-action="Buying" class="@(Model == "buying" ? "on" : null)" aria-current="@(Model == "buying" ? "page" : null)"><i class="bi bi-bag" aria-hidden="true"></i>Buying</a>
+</nav>

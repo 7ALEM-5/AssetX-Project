@@ -12,8 +12,12 @@ namespace AssetX_MVC.Data
 
         public static void Run(AssetXDbContext db)
         {
-            if (db.Companies.Any()) return;
+            if (!db.Companies.Any()) Core(db);
+            if (!db.Rfqs.Any()) Rfqs(db);
+        }
 
+        private static void Core(AssetXDbContext db)
+        {
             var now = DateTime.Now;
             var hash = Passwords.Hash(DemoPassword);
 
@@ -184,6 +188,74 @@ namespace AssetX_MVC.Data
                 (cairoDevices, 127500m, 30), (delta, 130000m, 20), (cairoHub, 132500m, 2));
             AddBids(monitorsAuction, (cairoHub, 150000m, 30), (delta, 155000m, 12), (smartEquip, 160000m, 5));
             AddBids(ciscoAuction, (cairoHub, 45000m, 10));
+
+            db.SaveChanges();
+        }
+
+        private static void Rfqs(AssetXDbContext db)
+        {
+            var companies = db.Companies.ToDictionary(c => c.Email);
+            var categories = db.Categories.ToDictionary(c => c.Name);
+            if (!companies.TryGetValue("procurement@cairohub.test", out var cairoHub)
+                || !companies.TryGetValue("info@deltasystems.test", out var delta)
+                || !companies.TryGetValue("sales@niletech.test", out var nileTech)
+                || !companies.TryGetValue("hello@cairodevices.test", out var cairoDevices)
+                || !companies.TryGetValue("team@smartequip.test", out var smartEquip)
+                || !categories.TryGetValue("Computers", out var computers)
+                || !categories.TryGetValue("Networking", out var networking)
+                || !categories.TryGetValue("Printers", out var printers))
+                return;
+
+            var now = DateTime.Now;
+
+            Rfq NewRfq(Company buyer, Category category, string title, string description, int quantity, int deadlineDays, int daysAgo)
+            {
+                var rfq = new Rfq
+                {
+                    BuyerCompany = buyer,
+                    Category = category,
+                    Title = title,
+                    Description = description,
+                    Quantity = quantity,
+                    Deadline = now.Date.AddDays(deadlineDays + 1).AddMinutes(-1),
+                    Status = RfqStatus.Open,
+                    CreatedDate = now.AddDays(-daysAgo)
+                };
+                db.Rfqs.Add(rfq);
+                return rfq;
+            }
+
+            void AddOffer(Rfq rfq, Company seller, decimal price, int quantity, string terms, double hoursAgo)
+            {
+                db.Offers.Add(new Offer
+                {
+                    Rfq = rfq,
+                    SellerCompany = seller,
+                    Price = price,
+                    Quantity = quantity,
+                    Terms = terms,
+                    ValidUntil = rfq.Deadline.Date.AddDays(14),
+                    Status = OfferStatus.Submitted,
+                    CreatedDate = now.AddHours(-hoursAgo)
+                });
+            }
+
+            var laptops = NewRfq(cairoHub, computers, "Business laptops for training lab",
+                "We need 25 business laptops for our training lab. Intel Core i5 10th gen or newer, 16 GB RAM and a 512 GB SSD. Refurbished or used in good condition is fine. Delivery to Maadi, Cairo.",
+                25, 9, 3);
+            AddOffer(laptops, nileTech, 437500m, 25, "Refurbished Dell Latitude 5410, Core i5 10th gen, 16 GB / 512 GB. 90-day warranty. Delivery in 7 days.", 60);
+            AddOffer(laptops, delta, 468750m, 25, "Lenovo ThinkPad T14 Gen 1, good condition, 16 GB / 512 GB. Delivery in 5 days.", 40);
+            AddOffer(laptops, cairoDevices, 412500m, 25, "HP EliteBook 840 G7, used in good condition, 16 GB / 512 GB. Delivery in 10 days.", 20);
+            AddOffer(laptops, smartEquip, 450000m, 25, "Refurbished Dell Latitude 7410, 16 GB / 512 GB. Delivery in 12 days from Alexandria.", 6);
+
+            var switches = NewRfq(delta, networking, "24-port PoE switches for branch offices",
+                "Looking for 6 managed 24-port PoE+ gigabit switches with 10G uplinks for branch offices in Tanta and Mansoura. Cisco or HPE preferred.",
+                6, 5, 2);
+            AddOffer(switches, nileTech, 96000m, 6, "Cisco Catalyst 2960-X 24PS, used in good condition, tested. Delivery in 4 days.", 18);
+
+            NewRfq(nileTech, printers, "Thermal label printers for warehouse",
+                "We need 10 thermal label printers for shipping labels, 4-inch print width, USB and Ethernet. Zebra or similar.",
+                10, 12, 1);
 
             db.SaveChanges();
         }

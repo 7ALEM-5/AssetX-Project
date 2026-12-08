@@ -1,0 +1,109 @@
+@model MyRfqsViewModel
+@{
+    ViewData["Title"] = "Requests for quotes";
+    Layout = "_WorkspaceLayout";
+    var tabs = new (string Key, string Label, int Count)[]
+    {
+        ("requests", "My requests", Model.Requests.Count),
+        ("offers", "Offers I sent", Model.Offers.Count)
+    };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="ax-page-title">Requests for quotes</h1>
+        <p class="ax-page-sub">Ask sellers for offers, or quote on what other companies need.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-ax btn-ax-outline" asp-action="Index"><i class="bi bi-search" aria-hidden="true"></i>Find requests to quote</a>
+        <a class="btn-ax btn-ax-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Request a quote</a>
+    </div>
+</div>
+
+<partial name="_VerificationBanner" model="Model.Status" />
+
+<div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Filter">
+    @foreach (var t in tabs)
+    {
+        var on = Model.Tab == t.Key;
+        <a role="tab" aria-selected="@(on ? "true" : "false")" asp-action="Mine" asp-route-tab="@t.Key"
+           class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@t.Label <span class="num opacity-75">@t.Count</span></a>
+    }
+</div>
+
+@if (Model.Tab == "requests")
+{
+    if (Model.Requests.Count == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyState("bi-file-earmark-text", "You haven't asked for quotes yet", "Post what you need and let verified sellers compete with offers.", "Request a quote", "/Rfqs/Create"))" />
+    }
+    else
+    {
+        <div class="ax-card">
+            <div class="table-responsive">
+                <table class="ax-table">
+                    <thead><tr><th>Request</th><th>Status</th><th class="text-end">Offers</th><th class="text-end">Lowest offer</th><th>Deadline</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Requests)
+                        {
+                            <tr>
+                                <td><div class="fw-semibold">@r.Title</div><div class="small-ax text-muted-ax">@r.Code · @r.CategoryName · @Format.Count(r.Quantity, "unit", "units")</div></td>
+                                <td><partial name="_StatusBadge" model="RfqBadges.For(r.Status, r.Deadline)" /></td>
+                                <td class="text-end num">@r.OfferCount</td>
+                                <td class="text-end num fw-semibold text-nowrap">@Format.Egp(r.BestOffer)</td>
+                                <td class="small-ax text-muted-ax text-nowrap">@Format.Date(r.Deadline)</td>
+                                <td class="text-end text-nowrap">
+                                    @if (r.TransactionId.HasValue)
+                                    {
+                                        <a class="btn-ax btn-ax-primary btn-ax-sm" asp-controller="Transactions" asp-action="Details" asp-route-id="@r.TransactionId">View deal</a>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn-ax btn-ax-outline btn-ax-sm" asp-action="Details" asp-route-id="@r.Id">@(r.Status == RfqStatus.Open && r.OfferCount > 0 ? "Compare offers" : "View")</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    if (Model.Offers.Count == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyState("bi-send", "You haven't sent any offers", "Browse what other companies need and quote on the requests you can supply.", "Find requests to quote", "/Rfqs"))" />
+    }
+    else
+    {
+        <div class="ax-card">
+            <div class="table-responsive">
+                <table class="ax-table">
+                    <thead><tr><th>Request</th><th>Your offer</th><th class="text-end">Price</th><th>Deadline</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.Offers)
+                        {
+                            <tr>
+                                <td><div class="fw-semibold">@o.RfqTitle</div><div class="small-ax text-muted-ax">For @o.BuyerName · sent @Format.Date(o.CreatedDate)</div></td>
+                                <td><partial name="_StatusBadge" model="RfqBadges.Offer(o.Status)" /></td>
+                                <td class="text-end num fw-semibold text-nowrap">@Format.Egp(o.Price)<div class="small-ax text-muted-ax fw-normal">@Format.Count(o.Quantity, "unit", "units")</div></td>
+                                <td class="small-ax text-muted-ax text-nowrap">@Format.Date(o.Deadline)</td>
+                                <td class="text-end text-nowrap">
+                                    @if (o.TransactionId.HasValue)
+                                    {
+                                        <a class="btn-ax btn-ax-primary btn-ax-sm" asp-controller="Transactions" asp-action="Details" asp-route-id="@o.TransactionId">View deal</a>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn-ax btn-ax-outline btn-ax-sm" asp-action="Details" asp-route-id="@o.RfqId">@(o.Status == OfferStatus.Submitted && o.RfqStatus == RfqStatus.Open && o.Deadline > DateTime.Now ? "Edit offer" : "View")</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

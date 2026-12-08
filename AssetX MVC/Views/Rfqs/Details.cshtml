@@ -1,0 +1,244 @@
+@model RfqDetailsViewModel
+@{
+    var r = Model.Rfq;
+    ViewData["Title"] = r.Title;
+    Layout = Model.SignedIn ? "_WorkspaceLayout" : "_Layout";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var sorts = new (string Key, string Label)[]
+    {
+        ("price", "Total price (low to high)"),
+        ("unit", "Unit price (low to high)"),
+        ("quantity", "Most units"),
+        ("newest", "Newest first")
+    };
+    string? Error(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var general = ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+@if (!Model.SignedIn)
+{
+    @:<section class="ax-page pt-4"><div class="container-xl">
+}
+
+<nav class="ax-crumbs" aria-label="Breadcrumb">
+    @if (r.IsMine)
+    {
+        <a asp-action="Mine">My requests</a>
+    }
+    else
+    {
+        <a asp-action="Index">Requests for quotes</a>
+    }
+    <span class="sep">/</span><span>@r.Code</span>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <h1 class="ax-page-title mb-0" style="font-size:2.1rem">@r.Title</h1>
+        <partial name="_StatusBadge" model="RfqBadges.For(r.Status, r.Deadline)" />
+    </div>
+    @if (r.IsMine && r.Status == RfqStatus.Open)
+    {
+        <form method="post" asp-action="Cancel" asp-route-id="@r.Id" onsubmit="return confirm('Cancel this request? Sellers who quoted will be told it was closed.')">
+            <button type="submit" class="btn-ax btn-ax-outline" style="color:var(--ax-red);border-color:#E8B4AF">Cancel request</button>
+        </form>
+    }
+</div>
+
+<div class="ax-facts-row">
+    <div><i class="bi bi-grid" aria-hidden="true"></i><div><span>Category</span><strong>@r.CategoryName</strong></div></div>
+    <div><i class="bi bi-box" aria-hidden="true"></i><div><span>Quantity</span><strong class="num">@Format.Count(r.Quantity, "unit", "units")</strong></div></div>
+    <div><i class="bi bi-calendar-event" aria-hidden="true"></i><div><span>Deadline for offers</span><strong>@Format.Date(r.Deadline)</strong></div></div>
+    <div><i class="bi bi-building" aria-hidden="true"></i><div><span>Buyer</span><strong class="d-inline-flex align-items-center gap-2"><a class="text-body" asp-controller="Companies" asp-action="Profile" asp-route-id="@r.BuyerId">@r.BuyerName</a><partial name="_VerifiedBadge" model="r.BuyerStatus" /></strong></div></div>
+    <div><i class="bi bi-geo-alt" aria-hidden="true"></i><div><span>Buyer location</span><strong>@r.BuyerAddress</strong></div></div>
+</div>
+
+@if (r.IsMine)
+{
+    <h2 class="fs-5 mt-4">Description</h2>
+    <p class="text-muted-ax" style="max-width:75ch;line-height:1.65;white-space:pre-line">@r.Description</p>
+
+    @if (Model.SelectedTransactionId.HasValue)
+    {
+        <div class="ax-alert ax-alert-green mb-3">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <div><strong>You selected an offer</strong>The payment is held while you arrange the handover. <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.SelectedTransactionId">View transaction</a></div>
+        </div>
+    }
+    else if (r.Status == RfqStatus.Open && !r.AcceptingOffers && Model.Offers.Count > 0)
+    {
+        <div class="ax-alert ax-alert-blue mb-3">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <div><strong>The deadline has passed</strong>Sellers can't send new offers. Pick the offer that suits you best.</div>
+        </div>
+    }
+
+    <div class="ax-card">
+        <div class="ax-card-head flex-wrap gap-2">
+            <div><h2>Seller offers <span class="text-muted-ax fw-normal">(@Model.Offers.Count)</span></h2><p>Compare offers from verified sellers. All prices are in EGP.</p></div>
+            @if (Model.Offers.Count > 1)
+            {
+                <form method="get" asp-action="Details" asp-route-id="@r.Id" class="d-flex align-items-center gap-2">
+                    <label for="sort" class="small-ax text-muted-ax text-nowrap">Sort by</label>
+                    <select id="sort" name="sort" class="ax-select" style="width:auto" data-autosubmit>
+                        @foreach (var s in sorts)
+                        {
+                            <option value="@s.Key" selected="@(Model.Sort == s.Key)">@s.Label</option>
+                        }
+                    </select>
+                </form>
+            }
+        </div>
+        @if (Model.Offers.Count == 0)
+        {
+            <p class="text-muted-ax px-4 pb-4 mb-0">@(r.AcceptingOffers ? "No offers yet. Verified sellers can quote until " + Format.Date(r.Deadline) + "." : "No offers were sent for this request.")</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="ax-table">
+                    <thead>
+                        <tr><th>Company</th><th class="text-end">Unit price</th><th class="text-end">Units</th><th class="text-end">Total</th><th>Terms</th><th>Valid until</th><th>Status</th><th class="text-end">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model.Offers)
+                        {
+                            <tr class="@(o.IsBest && r.Status == RfqStatus.Open ? "ax-row-best" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="ax-avatar">@Format.Initials(o.SellerName)</span>
+                                        <div>
+                                            <a class="fw-semibold text-body" asp-controller="Companies" asp-action="Profile" asp-route-id="@o.SellerId">@o.SellerName</a>
+                                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                                <partial name="_VerifiedBadge" model="o.SellerStatus" />
+                                                @if (o.IsBest && r.Status == RfqStatus.Open)
+                                                {
+                                                    <span class="ax-pill ax-pill-green">Best unit price</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end num text-nowrap">@Format.Egp(o.UnitPrice)</td>
+                                <td class="text-end num">@o.Quantity</td>
+                                <td class="text-end num fw-semibold text-nowrap">@Format.Egp(o.Price)</td>
+                                <td><div class="ax-terms">@o.Terms</div></td>
+                                <td class="small-ax text-muted-ax text-nowrap">@(o.ValidUntil.HasValue ? Format.Date(o.ValidUntil.Value) : "—")</td>
+                                <td><partial name="_StatusBadge" model="RfqBadges.Offer(o.Status)" /></td>
+                                <td class="text-end text-nowrap">
+                                    @if (r.Status == RfqStatus.Open && o.Status == OfferStatus.Submitted)
+                                    {
+                                        <form method="post" asp-action="Select" asp-route-id="@r.Id" asp-route-offerId="@o.Id" data-confirm="Select @o.SellerName's offer of @Format.Egp(o.Price)? The request closes and your payment is held for the deal." onsubmit="return confirm(this.dataset.confirm)">
+                                            <button type="submit" class="btn-ax btn-ax-sm @(o.IsBest ? "btn-ax-primary" : "btn-ax-outline")">Select offer</button>
+                                        </form>
+                                    }
+                                    else if (o.TransactionId.HasValue)
+                                    {
+                                        <a class="btn-ax btn-ax-primary btn-ax-sm" asp-controller="Transactions" asp-action="Details" asp-route-id="@o.TransactionId">View deal</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-4 mt-1">
+        <div class="col-xl-7">
+            <div class="ax-card ax-card-body h-100">
+                <h2 class="fs-5">Description</h2>
+                <p class="text-muted-ax mb-4" style="line-height:1.65;white-space:pre-line">@r.Description</p>
+                <div class="d-flex flex-wrap gap-4 small-ax">
+                    <span><span class="text-muted-ax d-block">Offers so far</span><strong class="num fs-5">@r.OfferCount</strong></span>
+                    <span><span class="text-muted-ax d-block">Posted</span><strong class="fs-6">@Format.Date(r.CreatedDate)</strong></span>
+                    <span><span class="text-muted-ax d-block">Time left</span><strong class="fs-6">@Format.TimeLeft(r.Deadline)</strong></span>
+                </div>
+                <div class="ax-alert ax-alert-blue mt-4 mb-0">
+                    <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                    <div><strong>Offers are private</strong>Only the buyer sees the prices and terms sellers send.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="ax-card ax-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="fs-5 m-0">@(Model.MyOffer != null ? "Your offer" : "Send an offer")</h2>
+                    @if (Model.MyOffer != null)
+                    {
+                        <partial name="_StatusBadge" model="RfqBadges.Offer(Model.MyOffer.Status)" />
+                    }
+                </div>
+
+                @if (Model.MyOffer?.Status == OfferStatus.Selected)
+                {
+                    <div class="ax-alert ax-alert-green mb-0">
+                        <i class="bi bi-trophy" aria-hidden="true"></i>
+                        <div><strong>The buyer selected your offer</strong>@Format.Egp(Model.MyOffer.Price) for @Format.Count(Model.MyOffer.Quantity, "unit", "units"). @if (Model.MyOffer.TransactionId.HasValue)
+                        {
+                            <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.MyOffer.TransactionId">View transaction</a>
+                        }</div>
+                    </div>
+                }
+                else if (Model.MyOffer?.Status == OfferStatus.NotSelected)
+                {
+                    <div class="ax-alert ax-alert-blue mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Your offer wasn't selected</strong>You quoted @Format.Egp(Model.MyOffer.Price). Thanks for taking part.</div></div>
+                }
+                else if (!r.AcceptingOffers)
+                {
+                    <div class="ax-alert ax-alert-blue mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>This request isn't taking offers</strong>@(Model.MyOffer != null ? "The buyer is reviewing the offers. We'll notify you when they decide." : "The deadline has passed or the buyer closed it.")</div></div>
+                }
+                else if (!Model.SignedIn)
+                {
+                    <p class="text-muted-ax">Sign in with a verified company account to quote on this request.</p>
+                    <a class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block" asp-controller="Account" asp-action="SignIn" asp-route-returnUrl="@returnUrl">Sign in to send an offer</a>
+                }
+                else if (!Model.CanQuote)
+                {
+                    <div class="ax-alert ax-alert-amber mb-0"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><div><strong>Your company isn't verified yet</strong>You can send offers once an admin verifies your company.</div></div>
+                }
+                else
+                {
+                    @if (general != null)
+                    {
+                        <p class="ax-error mb-3" role="alert">@general</p>
+                    }
+                    <form method="post" asp-action="Offer" asp-route-id="@r.Id" novalidate>
+                        <div class="row g-3">
+                            <div class="col-sm-7 ax-field mb-0">
+                                <label for="Offer_Price">Total price (EGP)</label>
+                                <input id="Offer_Price" name="Offer.Price" type="number" min="1" step="1" inputmode="numeric" class="ax-input num @(Error("Offer.Price") != null ? "input-validation-error" : "")" value="@Model.Offer.Price?.ToString("0")" />
+                                @if (Error("Offer.Price") is string e1) { <span class="ax-error">@e1</span> }
+                            </div>
+                            <div class="col-sm-5 ax-field mb-0">
+                                <label for="Offer_Quantity">Units</label>
+                                <input id="Offer_Quantity" name="Offer.Quantity" type="number" min="1" step="1" class="ax-input num @(Error("Offer.Quantity") != null ? "input-validation-error" : "")" value="@Model.Offer.Quantity" />
+                                @if (Error("Offer.Quantity") is string e2) { <span class="ax-error">@e2</span> }
+                            </div>
+                        </div>
+                        <p class="ax-hint mb-3">The buyer asked for @Format.Count(r.Quantity, "unit", "units"). Your price covers all the units you offer.</p>
+                        <div class="ax-field">
+                            <label for="Offer_Terms">Condition and delivery</label>
+                            <textarea id="Offer_Terms" name="Offer.Terms" rows="4" maxlength="2000" class="ax-textarea @(Error("Offer.Terms") != null ? "input-validation-error" : "")" placeholder="For example: refurbished, 90-day warranty, delivery to Cairo in 7 days.">@Model.Offer.Terms</textarea>
+                            @if (Error("Offer.Terms") is string e3) { <span class="ax-error">@e3</span> }
+                        </div>
+                        <div class="ax-field">
+                            <label for="Offer_ValidUntil">Offer valid until <span class="text-muted-ax fw-normal">Optional</span></label>
+                            <input id="Offer_ValidUntil" name="Offer.ValidUntil" type="date" class="ax-input @(Error("Offer.ValidUntil") != null ? "input-validation-error" : "")" value="@Model.Offer.ValidUntil?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            @if (Error("Offer.ValidUntil") is string e4) { <span class="ax-error">@e4</span> }
+                        </div>
+                        <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block">@(Model.MyOffer != null ? "Update offer" : "Send offer")</button>
+                        <p class="ax-hint text-center mb-0 mt-2">@(Model.MyOffer != null ? "You can change your offer until " + Format.Date(r.Deadline) + "." : "Only " + r.BuyerName + " sees your offer.")</p>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@if (!Model.SignedIn)
+{
+    @:</div></section>
+}
