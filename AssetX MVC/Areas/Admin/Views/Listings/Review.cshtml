@@ -1,0 +1,103 @@
+@model AdminListingReviewViewModel
+@{
+    var l = Model.Listing;
+    ViewData["Title"] = "Review " + l.Title;
+    var pending = l.Status == ListingStatus.PendingReview;
+    var error = ViewData.ModelState["Reason.Reason"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<nav class="ax-crumbs" aria-label="Breadcrumb">
+    <a asp-action="Index">Listing review</a><span class="sep">/</span><span>@l.Title</span>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="ax-page-title mb-0" style="font-size:2rem">@l.Title</h1>
+    <partial name="_StatusBadge" model="Badges.Listing(l.Status)" />
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div data-gallery class="mb-4">
+            <div class="ax-gallery-main"><img src="@Model.Images[0]" alt="@l.Title" data-gallery-main /></div>
+            @if (Model.Images.Count > 1)
+            {
+                <div class="ax-gallery-thumbs">
+                    @for (var i = 0; i < Model.Images.Count; i++)
+                    {
+                        <button type="button" class="@(i == 0 ? "on" : "")" data-gallery-thumb="@Model.Images[i]" aria-pressed="@(i == 0 ? "true" : "false")" aria-label="Show photo @(i + 1)">
+                            <img src="@Model.Images[i]" alt="" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+        <div class="ax-card ax-card-body">
+            <h2 class="fs-5">Description</h2>
+            <p class="text-muted-ax" style="line-height:1.65;white-space:pre-line">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description." : Model.Description)</p>
+            <table class="ax-spec">
+                <tr><td>Category</td><td>@l.CategoryName</td></tr>
+                <tr><td>Condition</td><td>@l.Condition</td></tr>
+                <tr><td>Quantity</td><td class="num">@Format.Count(l.Quantity, "unit", "units")</td></tr>
+                <tr><td>Location</td><td>@Model.Location</td></tr>
+                <tr><td>Sale type</td><td>@Format.SaleType(l.SaleType)</td></tr>
+                @if (l.SaleType == SaleType.Auction)
+                {
+                    <tr><td>Starting bid</td><td class="num">@Format.Egp(Model.StartingPrice)</td></tr>
+                    <tr><td>Bid increment</td><td class="num">@Format.Egp(Model.BidIncrement)</td></tr>
+                    <tr><td>Deposit</td><td class="num">@Format.Egp(Model.DepositAmount)</td></tr>
+                    <tr><td>Runs for</td><td>@(Model.AuctionDays.HasValue ? Format.Count(Model.AuctionDays.Value, "day", "days") + " after approval" : "—")</td></tr>
+                }
+                else
+                {
+                    <tr><td>Price</td><td class="num">@Format.Egp(l.Price)</td></tr>
+                }
+                <tr><td>Submitted</td><td>@Format.DateTime(l.CreatedDate)</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-xl-5 order-first order-xl-last">
+        <div class="ax-card ax-card-body mb-4">
+            <h2 class="fs-5 mb-3">Seller</h2>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="ax-avatar">@Format.Initials(l.SellerName)</span>
+                <div>
+                    <a class="fw-semibold text-body" href="/Admin/Companies/Details/@l.SellerId">@l.SellerName</a>
+                    <div><partial name="_StatusBadge" model="Badges.Verification(l.SellerStatus)" /></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ax-card ax-card-body">
+            <h2 class="fs-5 mb-3">Decision</h2>
+            @if (pending)
+            {
+                <div class="d-grid gap-2">
+                    <form method="post" asp-action="Approve" asp-route-id="@l.Id">
+                        <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block" @(l.SellerStatus == VerificationStatus.Verified ? null : "disabled")><i class="bi bi-check2" aria-hidden="true"></i>Approve and publish</button>
+                    </form>
+                    @if (l.SellerStatus != VerificationStatus.Verified)
+                    {
+                        <p class="ax-hint mt-0">The seller must be verified before this listing can be published.</p>
+                    }
+                    <partial name="_ReasonAction" model="@(new ReasonAction("Reject", l.Id, "reject", "Reject listing", "Why is the listing rejected?", "The seller sees this reason and can fix the listing.", "Reject listing", "danger", Model.OpenReject, error, Model.Reason.Reason))" />
+                </div>
+                @if (l.SaleType == SaleType.Auction)
+                {
+                    <p class="ax-hint mt-3 mb-0">Approving starts the auction right away.</p>
+                }
+            }
+            else if (l.Status == ListingStatus.Rejected)
+            {
+                <div class="ax-alert ax-alert-red mb-0"><i class="bi bi-x-octagon" aria-hidden="true"></i><div><strong>Rejected@(Model.ModeratedBy != null ? " by " + Model.ModeratedBy : "")</strong>@Model.RejectionReason</div></div>
+            }
+            else
+            {
+                <p class="text-muted-ax mb-3">@(Model.ModeratedBy != null ? "Reviewed by " + Model.ModeratedBy + "." : "This listing isn't waiting for review.")</p>
+                @if (l.Status is ListingStatus.Published or ListingStatus.Reserved or ListingStatus.Sold)
+                {
+                    <a class="btn-ax btn-ax-outline btn-ax-block" href="/Marketplace/Details/@l.Id" target="_blank" rel="noopener">Open on the marketplace <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                }
+            }
+        </div>
+    </div>
+</div>

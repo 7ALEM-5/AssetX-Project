@@ -1,0 +1,78 @@
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "_WorkspaceLayout";
+    var chips = new List<(string Key, string Label, int Count)> { ("all", "All", Model.Total), ("unread", "Unread", Model.Unread) };
+    foreach (var f in NotificationLook.Filters)
+    {
+        var count = Model.TypeCounts.GetValueOrDefault(f.Type);
+        if (count > 0 || Model.Filter == f.Key) chips.Add((f.Key, f.Label, count));
+    }
+}
+<h1 class="ax-page-title">Notifications</h1>
+<p class="ax-page-sub mb-4">Stay up to date on your marketplace activity.</p>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2" aria-label="Filter notifications">
+        @foreach (var c in chips)
+        {
+            var on = Model.Filter == c.Key;
+            <a asp-action="Index" asp-route-filter="@(c.Key == "all" ? null : c.Key)" aria-current="@(on ? "true" : null)"
+               class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@c.Label <span class="num opacity-75">@c.Count</span></a>
+        }
+    </div>
+    @if (Model.Unread > 0)
+    {
+        <form method="post" asp-action="MarkAllRead" asp-route-filter="@(Model.Filter == "all" ? null : Model.Filter)">
+            <button type="submit" class="btn-ax btn-ax-ghost" style="color:var(--ax-green)"><i class="bi bi-envelope-open" aria-hidden="true"></i>Mark all as read</button>
+        </form>
+    }
+</div>
+
+@if (Model.Groups.Count == 0)
+{
+    <partial name="_EmptyState" model="@(Model.Filter == "unread" ? new EmptyState("bi-check2-all", "You're all caught up", "There are no unread notifications.") : new EmptyState("bi-bell", "No notifications yet", "Updates about your listings, bids, requests and deals show up here."))" />
+}
+else
+{
+    foreach (var g in Model.Groups)
+    {
+        <h2 class="fs-6 text-muted-ax fw-semibold mb-2 mt-3">@g.Label</h2>
+        <ul class="ax-notes">
+            @foreach (var n in g.Items)
+            {
+                var link = NotificationLook.Link(n.Type);
+                <li class="ax-card ax-note @(n.IsRead ? "" : "unread")">
+                    <span class="ax-note-icon"><i class="bi @NotificationLook.Icon(n.Type)" aria-hidden="true"></i></span>
+                    <div class="ax-note-body">
+                        <p>
+                            @if (!n.IsRead)
+                            {
+                                <span class="ax-note-dot"><span class="visually-hidden">Unread: </span></span>
+                            }
+                            @n.Message
+                        </p>
+                        <span class="ax-note-meta"><span class="ax-pill ax-pill-@(n.IsRead ? "grey" : "green")">@NotificationLook.Label(n.Type)</span><span>@Format.Ago(n.CreatedDate)</span></span>
+                    </div>
+                    <div class="ax-note-actions">
+                        <form method="post" asp-action="Open" asp-route-id="@n.Id">
+                            <button type="submit" class="btn-ax btn-ax-ghost btn-ax-sm" style="color:var(--ax-green)">@link.Text <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                        </form>
+                        @if (!n.IsRead)
+                        {
+                            <form method="post" asp-action="MarkRead" asp-route-id="@n.Id" asp-route-filter="@(Model.Filter == "all" ? null : Model.Filter)">
+                                <button type="submit" class="btn-ax btn-ax-ghost btn-ax-sm text-muted-ax">Mark as read</button>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    if (Model.HasMore)
+    {
+        <div class="text-center mt-3">
+            <a class="btn-ax btn-ax-outline" asp-action="Index" asp-route-filter="@(Model.Filter == "all" ? null : Model.Filter)" asp-route-page="@(Model.Page + 1)">Show older notifications</a>
+        </div>
+    }
+}

@@ -1,0 +1,79 @@
+@model AdminMonitoringViewModel
+@{
+    ViewData["Title"] = "Auctions and RFQs";
+}
+<h1 class="ax-page-title">Auctions and RFQs</h1>
+<p class="ax-page-sub mb-4">Follow live auctions and requests for quotes. This view is read only.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-hammer", "Live auctions", Model.LiveAuctions.ToString()))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-file-earmark-text", "Open RFQs", Model.OpenRfqs.ToString(), null, "blue"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-credit-card", "Payments held", Format.Egp(Model.HeldPayments), null, "amber"))" /></div>
+    <div class="col-sm-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("bi-shield-check", "Deposits held", Format.Egp(Model.HeldDeposits)))" /></div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Show">
+    <a role="tab" aria-selected="@(Model.Tab == "auctions" ? "true" : "false")" asp-action="Index" class="btn-ax btn-ax-sm @(Model.Tab == "auctions" ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">Auctions</a>
+    <a role="tab" aria-selected="@(Model.Tab == "rfqs" ? "true" : "false")" asp-action="Index" asp-route-tab="rfqs" class="btn-ax btn-ax-sm @(Model.Tab == "rfqs" ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">Requests for quotes</a>
+</div>
+
+<div class="ax-card">
+    <div class="table-responsive">
+        @if (Model.Tab == "auctions")
+        {
+            if (Model.Auctions.Count == 0)
+            {
+                <p class="text-muted-ax p-4 mb-0">No auctions yet.</p>
+            }
+            else
+            {
+                <table class="ax-table">
+                    <thead><tr><th>Listing</th><th>Seller</th><th class="text-end">Bids</th><th class="text-end">High bid</th><th>Ends</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Auctions)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="ax-thumb rounded-2 flex-none" style="width:56px;aspect-ratio:4/3"><img src="@a.Image" alt="" /></span>
+                                        <div><a class="fw-semibold text-body" href="/Auctions/Details/@a.Id">@a.Title</a><div class="small-ax text-muted-ax">@a.Condition · @Format.Count(a.Quantity, "unit", "units")</div></div>
+                                    </div>
+                                </td>
+                                <td class="small-ax">@a.SellerName</td>
+                                <td class="text-end num">@a.Bids</td>
+                                <td class="text-end num text-nowrap">@Format.Egp(a.HighBid)</td>
+                                <td class="small-ax text-nowrap">@(a.Status == AuctionStatus.Active ? Format.TimeLeft(a.EndTime) : Format.Date(a.EndTime))</td>
+                                <td><partial name="_StatusBadge" model="AdminBadges.Auction(a.Status)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+        else
+        {
+            if (Model.Rfqs.Count == 0)
+            {
+                <p class="text-muted-ax p-4 mb-0">No requests for quotes yet.</p>
+            }
+            else
+            {
+                <table class="ax-table">
+                    <thead><tr><th>Request</th><th>Buyer</th><th class="text-end">Offers</th><th>Deadline</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rfqs)
+                        {
+                            <tr>
+                                <td><a class="fw-semibold text-body" href="/Rfqs/Details/@r.Id">@r.Title</a><div class="small-ax text-muted-ax">@r.CategoryName · @Format.Count(r.Quantity, "unit", "units")</div></td>
+                                <td class="small-ax">@r.BuyerName</td>
+                                <td class="text-end num">@r.Offers</td>
+                                <td class="small-ax text-nowrap">@Format.Date(r.Deadline)</td>
+                                <td><partial name="_StatusBadge" model="RfqBadges.For(r.Status, r.Deadline)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+    </div>
+</div>

@@ -1,0 +1,34 @@
+@model List<AdminLogRow>
+<div class="table-responsive">
+    <table class="ax-table">
+        <thead><tr><th>Action</th><th>Target</th><th>Reason</th><th>By</th><th>When</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model)
+            {
+                var url = l.TargetType switch
+                {
+                    "Company" => "/Admin/Companies/Details/" + l.TargetId,
+                    "Listing" => "/Admin/Listings/Review/" + l.TargetId,
+                    "Dispute" => "/Admin/Disputes/Details/" + l.TargetId,
+                    _ => null
+                };
+                <tr>
+                    <td class="fw-semibold">@AdminActions.Describe(l.ActionType)</td>
+                    <td class="small-ax text-nowrap">
+                        @if (url != null)
+                        {
+                            <a href="@url">@l.TargetType #@l.TargetId</a>
+                        }
+                        else
+                        {
+                            @(l.TargetType + " #" + l.TargetId)
+                        }
+                    </td>
+                    <td class="small-ax text-muted-ax"><div class="ax-terms">@(l.Reason ?? "—")</div></td>
+                    <td class="small-ax text-nowrap">@l.AdminName</td>
+                    <td class="small-ax text-muted-ax text-nowrap">@Format.Ago(l.CreatedDate)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

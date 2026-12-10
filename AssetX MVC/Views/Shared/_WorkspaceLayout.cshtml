@@ -1,6 +1,7 @@
 @{
     var side = ViewData["Side"] as string;
     var company = await Current.GetAsync();
+    var unread = await Current.UnreadCountAsync();
     string Css(string key) => side == key ? "active" : "";
 }
 <!DOCTYPE html>
@@ -28,7 +29,13 @@
                 <a href="/Auctions/MyBids" class="@Css("Auctions")"><i class="bi bi-hammer" aria-hidden="true"></i>Auctions and bids</a>
                 <a href="/Rfqs/Mine" class="@Css("Rfqs")"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Requests for quotes</a>
                 <a href="/Transactions" class="@Css("Transactions")"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transactions</a>
-                <a href="/Notifications" class="@Css("Notifications")"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</a>
+                <a href="/Notifications" class="@Css("Notifications")">
+                    <i class="bi bi-bell" aria-hidden="true"></i>Notifications
+                    @if (unread > 0)
+                    {
+                        <span class="ax-side-count"><span class="visually-hidden">, </span>@unread<span class="visually-hidden"> unread</span></span>
+                    }
+                </a>
                 <a asp-controller="Marketplace" asp-action="Index"><i class="bi bi-shop" aria-hidden="true"></i>Marketplace</a>
             </nav>
             <div class="ax-side-bottom">

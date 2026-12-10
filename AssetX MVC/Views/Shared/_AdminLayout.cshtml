@@ -31,6 +31,7 @@
                 <span class="ax-user"><span class="ax-avatar ax-avatar-dark"><i class="bi bi-person" aria-hidden="true"></i></span>@(User.Identity?.Name ?? "Platform admin")</span>
             </div>
             <main class="ax-main">
+                <partial name="_Toast" />
                 @RenderBody()
             </main>
         </div>

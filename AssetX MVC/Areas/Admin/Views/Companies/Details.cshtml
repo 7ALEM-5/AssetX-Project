@@ -1,0 +1,131 @@
+@model AdminCompanyDetailsViewModel
+@{
+    var c = Model.Company;
+    ViewData["Title"] = c.Name;
+    var inQueue = c.Status is VerificationStatus.Unverified or VerificationStatus.MoreInfoRequired;
+    var error = ViewData.ModelState["Reason.Reason"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<nav class="ax-crumbs" aria-label="Breadcrumb">
+    @if (inQueue)
+    {
+        <a asp-action="Verification">Company verification</a>
+    }
+    else
+    {
+        <a asp-action="Index">Companies</a>
+    }
+    <span class="sep">/</span><span>@c.Name</span>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <span class="ax-avatar ax-avatar-lg">@Format.Initials(c.Name)</span>
+    <div>
+        <h1 class="ax-page-title mb-1" style="font-size:2rem">@c.Name</h1>
+        <partial name="_StatusBadge" model="Badges.Verification(c.Status)" />
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="ax-card ax-card-body mb-4">
+            <h2 class="fs-5 mb-3">Company details</h2>
+            <table class="ax-spec">
+                <tr><td>Email</td><td>@c.Email @(c.EmailVerified ? "" : "(not confirmed)")</td></tr>
+                <tr><td>Phone</td><td>@Model.Phone</td></tr>
+                <tr><td>Address</td><td>@c.Address</td></tr>
+                <tr><td>Registered</td><td>@Format.DateTime(c.CreatedDate)</td></tr>
+                @if (Model.VerificationDate.HasValue)
+                {
+                    <tr><td>Verified</td><td>@Format.Date(Model.VerificationDate.Value)@(Model.VerifiedBy != null ? " by " + Model.VerifiedBy : "")</td></tr>
+                }
+                <tr><td>Listings</td><td class="num">@c.Listings</td></tr>
+                <tr><td>Purchases and sales</td><td class="num">@Model.Purchases bought · @Model.Sales sold</td></tr>
+                <tr><td>Open disputes</td><td class="num">@Model.OpenDisputes</td></tr>
+            </table>
+            <a class="btn-ax btn-ax-outline btn-ax-sm mt-3" href="/Companies/Profile/@c.Id" target="_blank" rel="noopener">Open public profile <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+        </div>
+
+        @if (Model.RecentListings.Count > 0)
+        {
+            <div class="ax-card mb-4">
+                <div class="ax-card-head"><div><h2>Recent listings</h2></div></div>
+                <div class="table-responsive">
+                    <table class="ax-table">
+                        <tbody>
+                            @foreach (var l in Model.RecentListings)
+                            {
+                                <tr>
+                                    <td><a class="fw-semibold text-body" href="/Admin/Listings/Review/@l.Id">@l.Title</a><div class="small-ax text-muted-ax">@l.CategoryName · @Format.SaleType(l.SaleType)</div></td>
+                                    <td><partial name="_StatusBadge" model="Badges.Listing(l.Status)" /></td>
+                                    <td class="small-ax text-muted-ax text-nowrap">@Format.Date(l.CreatedDate)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <div class="ax-card">
+            <div class="ax-card-head"><div><h2>Admin history</h2></div></div>
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted-ax px-4 pb-4 mb-0">No admin actions on this company yet.</p>
+            }
+            else
+            {
+                <partial name="_AdminLog" model="Model.History" />
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-5 order-first order-xl-last">
+        <div class="ax-card ax-card-body">
+            <h2 class="fs-5 mb-3">Decision</h2>
+
+            @if (c.Status == VerificationStatus.MoreInfoRequired && Model.RejectionReason != null)
+            {
+                <div class="ax-alert ax-alert-blue"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Information requested</strong>@Model.RejectionReason</div></div>
+            }
+            else if (c.Status == VerificationStatus.Rejected && Model.RejectionReason != null)
+            {
+                <div class="ax-alert ax-alert-red"><i class="bi bi-x-octagon" aria-hidden="true"></i><div><strong>Rejected</strong>@Model.RejectionReason</div></div>
+            }
+            else if (c.Status == VerificationStatus.Suspended)
+            {
+                <div class="ax-alert ax-alert-red"><i class="bi bi-slash-circle" aria-hidden="true"></i><div><strong>Suspended</strong>@(Model.SuspensionReason ?? "No reason recorded.")</div></div>
+            }
+
+            @if (!c.EmailVerified)
+            {
+                <p class="text-muted-ax mb-0">This company hasn't confirmed its email yet, so it can't be reviewed.</p>
+            }
+            else
+            {
+                <div class="d-grid gap-2">
+                    @if (c.Status is not (VerificationStatus.Verified or VerificationStatus.Suspended))
+                    {
+                        <form method="post" asp-action="Approve" asp-route-id="@c.Id">
+                            <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block"><i class="bi bi-check2" aria-hidden="true"></i>Approve company</button>
+                        </form>
+                    }
+                    @if (inQueue)
+                    {
+                        <partial name="_ReasonAction" model="@(new ReasonAction("RequestInfo", c.Id, "info", "Ask for more information", "What do they need to send?", "For example: upload your commercial register.", "Send request", "outline", Model.OpenForm == "info", error, Model.Reason.Reason))" />
+                        <partial name="_ReasonAction" model="@(new ReasonAction("Reject", c.Id, "reject", "Reject company", "Why is the company rejected?", "The company will see this reason.", "Reject company", "danger", Model.OpenForm == "reject", error, Model.Reason.Reason))" />
+                    }
+                    @if (c.Status == VerificationStatus.Suspended)
+                    {
+                        <form method="post" asp-action="Reinstate" asp-route-id="@c.Id" onsubmit="return confirm('Reinstate this company? It can sign in and trade again.')">
+                            <button type="submit" class="btn-ax btn-ax-outline btn-ax-block">Reinstate company</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <partial name="_ReasonAction" model="@(new ReasonAction("Suspend", c.Id, "suspend", "Suspend company", "Why is the company suspended?", "It can't sign in, and its listings and requests are hidden.", "Suspend company", "danger", Model.OpenForm == "suspend", error, Model.Reason.Reason, "Suspend this company? It loses access right away."))" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

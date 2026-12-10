@@ -1,0 +1,35 @@
+@model AdminSignInViewModel
+@{
+    ViewData["Title"] = "Admin sign in";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+</head>
+<body class="ax-admin-auth">
+    <main class="container" style="max-width:440px">
+        <div class="mb-4 text-center"><partial name="_Logo" model="@("ADMIN")" /></div>
+        <div class="ax-card ax-auth-card">
+            <h1 class="fs-3 mb-1">Admin sign in</h1>
+            <p class="text-muted-ax mb-4">Review companies and listings, and keep the marketplace trustworthy.</p>
+            <form method="post" asp-area="Admin" asp-controller="Account" asp-action="SignIn" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                <div class="ax-field">
+                    <label asp-for="Form.Email">Email</label>
+                    <input asp-for="Form.Email" class="ax-input" autocomplete="username" />
+                    <span asp-validation-for="Form.Email"></span>
+                </div>
+                <div class="ax-field">
+                    <label asp-for="Form.Password">Password <button type="button" class="btn p-0 small-ax text-muted-ax" data-show-password="Form_Password">Show</button></label>
+                    <input asp-for="Form.Password" class="ax-input" autocomplete="current-password" />
+                    <span asp-validation-for="Form.Password"></span>
+                </div>
+                <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block mt-2">Sign in</button>
+            </form>
+        </div>
+        <p class="text-center small-ax text-muted-ax mt-4"><a href="/">Back to AssetX</a></p>
+    </main>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

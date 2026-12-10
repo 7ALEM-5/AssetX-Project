@@ -1,0 +1,21 @@
+@model ReasonAction
+@{
+    var id = "reason-" + Model.Key;
+    var danger = Model.Tone == "danger";
+}
+<details class="ax-reason @(danger ? "danger" : "")" @(Model.Open ? "open" : null)>
+    <summary class="btn-ax btn-ax-outline btn-ax-block">@Model.Summary</summary>
+    <form method="post" asp-action="@Model.Action" asp-route-id="@Model.Id" class="pt-3" novalidate
+          data-confirm="@Model.Confirm" onsubmit="return !this.dataset.confirm || confirm(this.dataset.confirm)">
+        <div class="ax-field">
+            <label for="@id">@Model.Label</label>
+            <textarea id="@id" name="Reason.Reason" rows="3" maxlength="500" class="ax-textarea @(Model.Open && Model.Error != null ? "input-validation-error" : "")" aria-describedby="@id-hint">@(Model.Open ? Model.Value : "")</textarea>
+            @if (Model.Open && Model.Error != null)
+            {
+                <span class="ax-error" role="alert">@Model.Error</span>
+            }
+            <p id="@id-hint" class="ax-hint mb-0">@Model.Hint</p>
+        </div>
+        <button type="submit" class="btn-ax btn-ax-block @(danger ? "btn-ax-danger" : "btn-ax-primary")">@Model.Button</button>
+    </form>
+</details>

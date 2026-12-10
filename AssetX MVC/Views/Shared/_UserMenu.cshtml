@@ -1,8 +1,13 @@
 @{
     var company = await Current.GetAsync();
+    var unread = company != null ? await Current.UnreadCountAsync() : 0;
 }
 @if (company != null)
 {
+    <a class="ax-bell" href="/Notifications" aria-label="@(unread > 0 ? $"Notifications, {unread} unread" : "Notifications")"><i class="bi bi-bell" aria-hidden="true"></i>@if (unread > 0)
+        {
+            <span class="ax-bell-count" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString())</span>
+        }</a>
     <div class="dropdown">
         <button class="ax-user dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <span class="ax-avatar">@Format.Initials(company.Name)</span>

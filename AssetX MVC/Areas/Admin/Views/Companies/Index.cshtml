@@ -1,0 +1,78 @@
+@model AdminCompaniesViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var filters = new (string? Key, string Label)[]
+    {
+        (null, "All"),
+        ("Verified", "Verified"),
+        ("Unverified", "Pending review"),
+        ("MoreInfoRequired", "More info required"),
+        ("Rejected", "Rejected"),
+        ("Suspended", "Suspended")
+    };
+}
+<h1 class="ax-page-title">@Model.Title</h1>
+<p class="ax-page-sub mb-4">@Model.Subtitle</p>
+
+@if (!Model.QueueOnly)
+{
+    <form method="get" asp-action="Index" class="ax-search mb-3" role="search">
+        <div class="ax-search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input name="q" value="@Model.Q" class="ax-input" placeholder="Search by name, email or address" aria-label="Search companies" />
+        </div>
+        @if (Model.Status != null)
+        {
+            <input type="hidden" name="status" value="@Model.Status" />
+        }
+        <button type="submit" class="btn-ax btn-ax-primary px-4">Search</button>
+    </form>
+    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Filter by status">
+        @foreach (var f in filters)
+        {
+            var on = Model.Status == f.Key;
+            <a asp-action="Index" asp-route-status="@f.Key" asp-route-q="@Model.Q" aria-current="@(on ? "true" : null)"
+               class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@f.Label <span class="num opacity-75">@Model.Counts.GetValueOrDefault(f.Key ?? "All")</span></a>
+        }
+    </div>
+}
+
+@if (Model.Rows.Count == 0)
+{
+    <partial name="_EmptyState" model="@(Model.QueueOnly ? new EmptyState("bi-check2-circle", "The queue is empty", "No companies are waiting for verification.") : new EmptyState("bi-buildings", "No companies found", "Try another search or status."))" />
+}
+else
+{
+    <div class="ax-card">
+        <div class="table-responsive">
+            <table class="ax-table">
+                <thead><tr><th>Company</th><th>Email</th><th>Registered</th><th class="text-end">Listings</th><th class="text-end">Deals</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="ax-avatar">@Format.Initials(c.Name)</span>
+                                    <div><div class="fw-semibold">@c.Name</div><div class="small-ax text-muted-ax">@c.Address</div></div>
+                                </div>
+                            </td>
+                            <td class="small-ax">
+                                @c.Email
+                                @if (!c.EmailVerified)
+                                {
+                                    <div class="text-muted-ax">Email not confirmed</div>
+                                }
+                            </td>
+                            <td class="small-ax text-muted-ax text-nowrap">@Format.Date(c.CreatedDate)</td>
+                            <td class="text-end num">@c.Listings</td>
+                            <td class="text-end num">@c.Deals</td>
+                            <td><partial name="_StatusBadge" model="Badges.Verification(c.Status)" /></td>
+                            <td class="text-end"><a class="btn-ax btn-ax-sm @(Model.QueueOnly && c.Status == VerificationStatus.Unverified ? "btn-ax-primary" : "btn-ax-outline")" asp-action="Details" asp-route-id="@c.Id">@(Model.QueueOnly ? "Review" : "View")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

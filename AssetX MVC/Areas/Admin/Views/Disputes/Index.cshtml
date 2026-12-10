@@ -1,0 +1,46 @@
+@model AdminDisputesViewModel
+@{
+    ViewData["Title"] = "Disputes";
+    var tabs = new (string Key, string Label)[] { ("open", "Open"), ("resolved", "Resolved"), ("all", "All") };
+}
+<h1 class="ax-page-title">Disputes</h1>
+<p class="ax-page-sub mb-4">Problems reported on deals. The payment stays held until you resolve the dispute.</p>
+
+<div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Filter">
+    @foreach (var t in tabs)
+    {
+        var on = Model.Tab == t.Key;
+        <a role="tab" aria-selected="@(on ? "true" : "false")" asp-action="Index" asp-route-tab="@(t.Key == "open" ? null : t.Key)"
+           class="btn-ax btn-ax-sm @(on ? "btn-ax-primary" : "btn-ax-outline")" style="border-radius:999px">@t.Label <span class="num opacity-75">@Model.Counts[t.Key]</span></a>
+    }
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <partial name="_EmptyState" model="@(Model.Tab == "open" ? new EmptyState("bi-shield-check", "No open disputes", "When a company reports a problem with a deal, it shows up here.") : new EmptyState("bi-shield", "No disputes here", "Disputes in this state show up here."))" />
+}
+else
+{
+    <div class="ax-card">
+        <div class="table-responsive">
+            <table class="ax-table">
+                <thead><tr><th>Deal</th><th>Buyer</th><th>Seller</th><th>Reported by</th><th class="text-end">Amount</th><th>Reported</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Rows)
+                    {
+                        <tr>
+                            <td><div class="fw-semibold">@d.Title</div><div class="small-ax text-muted-ax">@d.TransactionCode</div></td>
+                            <td class="small-ax">@d.BuyerName</td>
+                            <td class="small-ax">@d.SellerName</td>
+                            <td class="small-ax">@d.FiledBy</td>
+                            <td class="text-end num text-nowrap">@Format.Egp(d.Amount)</td>
+                            <td class="small-ax text-muted-ax text-nowrap">@Format.Ago(d.CreatedDate)</td>
+                            <td><partial name="_StatusBadge" model="AdminBadges.Dispute(d.Status)" /></td>
+                            <td class="text-end"><a class="btn-ax btn-ax-sm @(d.Status == DisputeStatus.Resolved ? "btn-ax-outline" : "btn-ax-primary")" asp-action="Details" asp-route-id="@d.Id">@(d.Status == DisputeStatus.Resolved ? "View" : "Review")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

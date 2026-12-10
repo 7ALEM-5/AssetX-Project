@@ -39,6 +39,16 @@ namespace AssetX_MVC.Services
             }
         }
 
+        private int? _unread;
+
+        public async Task<int> UnreadCountAsync()
+        {
+            if (_unread.HasValue) return _unread.Value;
+            var id = Id;
+            _unread = id == null ? 0 : await _db.Notifications.CountAsync(n => n.CompanyId == id && !n.IsRead);
+            return _unread.Value;
+        }
+
         public async Task<Company?> GetAsync()
         {
             if (_loaded) return _company;

@@ -25,6 +25,15 @@ namespace AssetX_MVC
                     options.AccessDeniedPath = "/Account/SignIn";
                     options.ExpireTimeSpan = TimeSpan.FromDays(7);
                     options.SlidingExpiration = true;
+                    options.Events.OnRedirectToLogin = context =>
+                    {
+                        var adminPath = context.Request.Path.StartsWithSegments("/Admin");
+                        context.Response.Redirect(adminPath
+                            ? "/Admin/Account/SignIn?returnUrl=" + Uri.EscapeDataString(context.Request.Path + context.Request.QueryString)
+                            : context.RedirectUri);
+                        return Task.CompletedTask;
+                    };
+                    options.Events.OnRedirectToAccessDenied = options.Events.OnRedirectToLogin;
                 });
 
             builder.Services.AddHttpContextAccessor();
@@ -34,6 +43,7 @@ namespace AssetX_MVC
             builder.Services.AddScoped<AuctionService>();
             builder.Services.AddHostedService<AuctionCloser>();
             builder.Services.AddScoped<RfqService>();
+            builder.Services.AddScoped<AdminAudit>();
             builder.Services.AddHostedService<RfqCloser>();
 
             var app = builder.Build();

@@ -1,0 +1,108 @@
+@model AdminDisputeDetailsViewModel
+@using AssetX_MVC.Areas.Admin.Controllers
+@{
+    var d = Model.Dispute;
+    ViewData["Title"] = "Dispute on " + d.TransactionCode;
+    string? Error(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var resolved = d.Status == DisputeStatus.Resolved;
+}
+<nav class="ax-crumbs" aria-label="Breadcrumb">
+    <a asp-action="Index">Disputes</a><span class="sep">/</span><span>@d.TransactionCode</span>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <h1 class="ax-page-title mb-0" style="font-size:2rem">@d.Title</h1>
+    <partial name="_StatusBadge" model="AdminBadges.Dispute(d.Status)" />
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="ax-card ax-card-body mb-4">
+            <h2 class="fs-5 mb-2">Reported problem</h2>
+            <p class="small-ax text-muted-ax mb-2">By @d.FiledBy on @Format.DateTime(d.CreatedDate)</p>
+            <blockquote class="ax-quote">@Model.Reason</blockquote>
+        </div>
+
+        <div class="ax-card ax-card-body mb-4">
+            <h2 class="fs-5 mb-3">Deal</h2>
+            <table class="ax-spec">
+                <tr><td>Transaction</td><td>@d.TransactionCode</td></tr>
+                <tr><td>Sale type</td><td>@Model.Source</td></tr>
+                <tr><td>Amount</td><td class="num">@Format.Egp(d.Amount)</td></tr>
+                <tr><td>Created</td><td>@Format.DateTime(d.TransactionDate)</td></tr>
+                <tr><td>Status</td><td><partial name="_StatusBadge" model="TransactionBadges.For(Model.TransactionStatus)" /></td></tr>
+            </table>
+        </div>
+
+        <div class="row g-3">
+            @foreach (var p in new[] { ("Buyer", Model.BuyerId, d.BuyerName, Model.BuyerEmail, Model.BuyerPhone), ("Seller", Model.SellerId, d.SellerName, Model.SellerEmail, Model.SellerPhone) })
+            {
+                <div class="col-md-6">
+                    <div class="ax-card ax-card-body h-100">
+                        <div class="small-ax text-muted-ax mb-2">@p.Item1</div>
+                        <div class="d-flex gap-2 align-items-center mb-2">
+                            <span class="ax-avatar">@Format.Initials(p.Item3)</span>
+                            <a class="fw-semibold text-body" href="/Admin/Companies/Details/@p.Item2">@p.Item3</a>
+                        </div>
+                        <div class="small-ax"><i class="bi bi-envelope" aria-hidden="true"></i> <a href="mailto:@p.Item4">@p.Item4</a></div>
+                        <div class="small-ax"><i class="bi bi-telephone" aria-hidden="true"></i> @p.Item5</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="ax-card ax-card-body">
+            @if (resolved)
+            {
+                <h2 class="fs-5 mb-3">Resolution</h2>
+                <div class="ax-alert ax-alert-green mb-0">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                    <div><strong>Resolved@(Model.ResolvedDate.HasValue ? " on " + Format.Date(Model.ResolvedDate.Value) : "")@(Model.HandledBy != null ? " by " + Model.HandledBy : "")</strong>@Model.Resolution</div>
+                </div>
+            }
+            else
+            {
+                <h2 class="fs-5 mb-3">Resolve the dispute</h2>
+                @if (d.Status == DisputeStatus.Open)
+                {
+                    <form method="post" asp-action="StartReview" asp-route-id="@d.Id" class="mb-3">
+                        <button type="submit" class="btn-ax btn-ax-outline btn-ax-block"><i class="bi bi-search" aria-hidden="true"></i>Start review and notify both companies</button>
+                    </form>
+                }
+                else if (Model.HandledBy != null)
+                {
+                    <p class="small-ax text-muted-ax">@Model.HandledBy is reviewing this dispute.</p>
+                }
+                <form method="post" asp-action="Resolve" asp-route-id="@d.Id" novalidate
+                      onsubmit="return confirm('Resolve this dispute? Both companies are notified and the payment is settled.')">
+                    <fieldset class="mb-3">
+                        <legend class="fw-semibold small-ax mb-2">How should the deal end?</legend>
+                        <label class="ax-choice">
+                            <input type="radio" name="Form.Outcome" value="@DisputesController.CompleteOutcome" checked="@(Model.Form.Outcome == DisputesController.CompleteOutcome)" />
+                            <span><strong>Complete the deal</strong>Release @Format.Egp(d.Amount) to @d.SellerName. The asset counts as sold.</span>
+                        </label>
+                        <label class="ax-choice">
+                            <input type="radio" name="Form.Outcome" value="@DisputesController.RefundOutcome" checked="@(Model.Form.Outcome == DisputesController.RefundOutcome)" />
+                            <span><strong>Cancel and refund the buyer</strong>Return @Format.Egp(d.Amount) to @d.BuyerName.@(Model.Source == "Fixed price" ? " The listing goes back on the marketplace." : "")</span>
+                        </label>
+                        @if (Error("Form.Outcome") is string e1)
+                        {
+                            <span class="ax-error" role="alert">@e1</span>
+                        }
+                    </fieldset>
+                    <div class="ax-field">
+                        <label for="Form_Resolution">Resolution note</label>
+                        <textarea id="Form_Resolution" name="Form.Resolution" rows="4" maxlength="1000" class="ax-textarea @(Error("Form.Resolution") != null ? "input-validation-error" : "")" placeholder="What you found and why you decided this. Both companies see it.">@Model.Form.Resolution</textarea>
+                        @if (Error("Form.Resolution") is string e2)
+                        {
+                            <span class="ax-error" role="alert">@e2</span>
+                        }
+                    </div>
+                    <button type="submit" class="btn-ax btn-ax-primary btn-ax-lg btn-ax-block">Resolve dispute</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
